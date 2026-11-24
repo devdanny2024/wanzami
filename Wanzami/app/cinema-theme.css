@@ -21,10 +21,6 @@ html{background:#0c0d0f;color-scheme:dark;scroll-padding-top:100px}
 .cinema-main>.home-root:not(:has(.cinema-catalogue)){padding-top:54px!important;padding-bottom:70px}
 .cinema-main>.home-root>div>h1,.cinema-main>.home-root h1{line-height:1.1}
 .cinema-live .cinema-catalogue input{border:0}
-.cinema-profile-menu{position:relative}
-.cinema-profile-menu>nav{position:absolute;right:0;top:55px;width:230px;background:#171c17;border:1px solid #ffffff30;border-radius:5px;box-shadow:0 20px 50px #0007;padding:12px;display:flex;flex-direction:column;z-index:100}
-.cinema-profile-menu>nav>a,.cinema-profile-menu>nav>button{text-align:left;padding:12px;font-size:14px;color:#e0e5d8}
-.cinema-profile-menu>nav>a:hover,.cinema-profile-menu>nav>button:hover{background:#ffffff0b;color:#fd7e14}
 .cinema-live svg.lucide-arrow-up-right,.cinema-live svg.lucide-arrow-right,.cinema-live svg.lucide-arrow-left,.cinema-live svg.lucide-arrow-down{display:none}
 .cinema-home [class*='heroFeatured']>button{font-size:1.5rem;font-weight:550;line-height:1.15;letter-spacing:-.03em;text-align:right}
 .cinema-live [class*='cardImage']{border:0;padding:0;text-align:left;width:100%}

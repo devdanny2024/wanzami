@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, Search, UserRound, X } from 'lucide-react';
 import styles from './cinema.module.css';
 
 const links = [{ href: '/', label: 'Home' }, { href: '/movies', label: 'Movies' }, { href: '/series', label: 'Series' }, { href: '/originals', label: 'Originals' }, { href: '/live', label: 'Live' }];
@@ -11,14 +11,104 @@ export function CinemaBrand() { return <Link href="/" className={styles.brand} a
 
 export function CinemaHeader({ onLogout }: { onLogout?: () => void }) {
   const pathname = usePathname();
-  const [signedIn, setSignedIn] = useState(false), [menu, setMenu] = useState(false), [profile, setProfile] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [profile, setProfile] = useState(false);
+  const [identity, setIdentity] = useState({ name: '', avatar: '' });
   const profileMenu = useRef<HTMLDivElement>(null);
-  useEffect(() => { const read = () => setSignedIn(Boolean(localStorage.getItem('accessToken') || localStorage.getItem('refreshToken'))); read(); window.addEventListener('storage', read); setMenu(false); setProfile(false); return () => window.removeEventListener('storage', read); }, [pathname]);
-  useEffect(() => { if (!menu) return; const previous = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = previous; }; }, [menu]);
-  useEffect(() => { const click = (e: PointerEvent) => { if (!profileMenu.current?.contains(e.target as Node)) setProfile(false); }; const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); setProfile(false); } }; document.addEventListener('pointerdown', click); document.addEventListener('keydown', escape); return () => { document.removeEventListener('pointerdown', click); document.removeEventListener('keydown', escape); }; }, []);
-  function logout() { if (onLogout) onLogout(); else { for (const key of ['accessToken','refreshToken','deviceId','activeProfileId','activeProfileName','activeProfileAvatar']) localStorage.removeItem(key); window.location.assign('/login'); } }
+  const profileTrigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const read = () => {
+      setSignedIn(Boolean(localStorage.getItem('accessToken') || localStorage.getItem('refreshToken')));
+      const avatar = localStorage.getItem('activeProfileAvatar') || '';
+      setIdentity({
+        name: (localStorage.getItem('activeProfileName') || '').trim(),
+        avatar: avatar.startsWith('/') && !avatar.startsWith('//') || /^https?:\/\//.test(avatar) ? avatar : '',
+      });
+    };
+    read();
+    window.addEventListener('storage', read);
+    setMenu(false);
+    setProfile(false);
+    return () => window.removeEventListener('storage', read);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [menu]);
+
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (!profileMenu.current?.contains(event.target as Node)) setProfile(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenu(false);
+      if (profile) {
+        setProfile(false);
+        profileTrigger.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [profile]);
+
+  function logout() {
+    setProfile(false);
+    setMenu(false);
+    if (onLogout) onLogout();
+    else {
+      for (const key of ['accessToken','refreshToken','deviceId','activeProfileId','activeProfileName','activeProfileAvatar']) localStorage.removeItem(key);
+      window.location.assign('/login');
+    }
+  }
+
   const overlay = pathname === '/' || pathname.startsWith('/title/');
-  return <><a className={styles.skip} href="#main-content">Skip to content</a><header className={`${styles.header} ${overlay ? styles.overlayHeader : ''}`}><CinemaBrand/><nav className={styles.desktopNavigation} aria-label="Main navigation">{links.map(link => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? 'page' : undefined}>{link.label}</Link>)}</nav><div className={styles.headerActions}><Link className={styles.searchTrigger} href="/search" aria-label="Search Wanzami"><Search size={21}/></Link><Link className={styles.myListLink} href="/mylist">My list</Link>{signedIn ? <div ref={profileMenu} className="cinema-profile-menu"><button className={styles.signIn} aria-expanded={profile} aria-controls="cinema-profile-menu" onClick={() => setProfile(!profile)}>Your account</button>{profile && <nav id="cinema-profile-menu" aria-label="Account navigation"><Link href="/profiles">Switch profile</Link><Link href="/mymovies">My films</Link><Link href="/payment">Payments</Link><Link href="/settings">Preferences</Link><button onClick={logout}>Sign out</button></nav>}</div> : <Link className={styles.signIn} href="/login">Sign in</Link>}<button className={styles.mobileMenu} aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="cinema-mobile-menu" onClick={() => setMenu(!menu)}>{menu ? <X size={23}/> : <Menu size={23}/>}</button></div></header>{menu && <nav id="cinema-mobile-menu" className={styles.mobileNavigation} aria-label="Mobile navigation">{[...links,{href:'/mylist',label:'My list'},{href:'/blog',label:'The journal'},{href:'/contact',label:'Get in touch'},...(signedIn ? [{href:'/settings',label:'Your account'},{href:'/profiles',label:'Switch profile'}] : [{href:'/login',label:'Sign in'},{href:'/register',label:'Create an account'}])].map(link => <Link key={link.href} href={link.href} onClick={() => setMenu(false)}>{link.label}</Link>)}{signedIn && <button onClick={logout}>Sign out</button>}</nav>}</>;
+  const accountLinks = [
+    { href: '/profiles', label: 'Switch profile' },
+    { href: '/mymovies', label: 'My films' },
+    { href: '/payment', label: 'Payments' },
+    { href: '/settings', label: 'Preferences' },
+  ];
+
+  return <>
+    <a className={styles.skip} href="#main-content">Skip to content</a>
+    <header className={`${styles.header} ${overlay ? styles.overlayHeader : ''}`}>
+      <CinemaBrand/>
+      <nav className={styles.desktopNavigation} aria-label="Main navigation">
+        {links.map(link => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? 'page' : undefined}>{link.label}</Link>)}
+      </nav>
+      <div className={styles.headerActions}>
+        <Link className={styles.searchTrigger} href="/search" aria-label="Search Wanzami"><Search size={20} strokeWidth={1.7}/></Link>
+        <Link className={styles.myListLink} href="/mylist">My list</Link>
+        {signedIn ? <div ref={profileMenu} className={styles.accountControl}>
+          <button ref={profileTrigger} type="button" className={styles.profileTrigger} aria-label={profile ? 'Close account menu' : 'Open account menu'} aria-expanded={profile} aria-controls="cinema-account-panel" onClick={() => { setMenu(false); setProfile(!profile); }}>
+            <span className={styles.profileAvatarSmall}>
+              {identity.avatar ? <img src={identity.avatar} alt="" onError={() => setIdentity(current => ({ ...current, avatar: '' }))}/> : identity.name ? <span>{identity.name.trim().charAt(0).toUpperCase()}</span> : <UserRound size={19} strokeWidth={1.7}/>}
+            </span>
+          </button>
+          {profile && <nav id="cinema-account-panel" className={styles.accountPanel} aria-label="Account navigation">
+            <div className={styles.accountIdentity}><span>Watching as</span><strong>{identity.name || 'Your profile'}</strong></div>
+            {accountLinks.map(link => <Link key={link.href} href={link.href} onClick={() => setProfile(false)}>{link.label}</Link>)}
+            <div className={styles.accountPanelEnd}><button type="button" onClick={logout}>Sign out</button></div>
+          </nav>}
+        </div> : <Link className={styles.signIn} href="/login">Sign in</Link>}
+        <button className={styles.mobileMenu} aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="cinema-mobile-menu" onClick={() => { setProfile(false); setMenu(!menu); }}>{menu ? <X size={23}/> : <Menu size={23}/>}</button>
+      </div>
+    </header>
+    {menu && <nav id="cinema-mobile-menu" className={styles.mobileNavigation} aria-label="Mobile navigation">
+      {[...links,{href:'/mylist',label:'My list'},{href:'/blog',label:'The journal'},{href:'/contact',label:'Get in touch'},...(signedIn ? [{href:'/settings',label:'Your account'},{href:'/profiles',label:'Switch profile'}] : [{href:'/login',label:'Sign in'},{href:'/register',label:'Create an account'}])].map(link => <Link key={link.href} href={link.href} onClick={() => setMenu(false)}>{link.label}</Link>)}
+      {signedIn && <button onClick={logout}>Sign out</button>}
+    </nav>}
+  </>;
 }
 
 export function CinemaFooter() {
