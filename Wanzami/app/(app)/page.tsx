@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HomePage } from "@/components/HomePage";
+import { PremiereGate } from "@/components/cinema/PremiereSplash";
 import { HomeSkeleton } from "@/components/Skeletons";
 import {
   fetchTitles,
@@ -461,6 +462,7 @@ export default function HomeRoute() {
   };
 
   return (
+    <PremiereGate>
     <div className="min-h-screen bg-background">
       {catalogLoading ? (
         <HomeSkeleton />
@@ -490,5 +492,6 @@ export default function HomeRoute() {
         />
       )}
     </div>
+    </PremiereGate>
   );
 }

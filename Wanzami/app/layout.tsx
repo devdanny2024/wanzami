@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Bebas_Neue, Space_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import "./cinema-theme.css";
 import { Providers } from "./providers";
 import { ConsentedAnalytics } from "@/components/ConsentedAnalytics";
 
@@ -134,7 +135,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.className} ${inter.variable} ${bebasNeue.variable} bg-black text-white`}>
+      <body className={`${inter.className} ${inter.variable} ${bebasNeue.variable} bg-black text-white cinema-live`}>
         <Providers>{children}</Providers>
         <ConsentedAnalytics />
       </body>

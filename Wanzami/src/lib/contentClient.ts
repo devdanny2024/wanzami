@@ -1,3 +1,5 @@
+import { cinemaArt } from './cinemaArt';
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ??
   process.env.AUTH_SERVICE_URL ??
@@ -102,7 +104,7 @@ function normalizeTitleImages<T extends Title>(title: T): T {
   return {
     ...title,
     posterUrl: resolveCdnImageUrl(title.posterUrl),
-    thumbnailUrl: resolveCdnImageUrl(title.thumbnailUrl),
+    thumbnailUrl: cinemaArt(title.id, resolveCdnImageUrl(title.thumbnailUrl)),
     previewSpriteUrl: resolveCdnImageUrl(title.previewSpriteUrl),
     previewVttUrl: resolveCdnImageUrl(title.previewVttUrl),
     episodes: (title as any).episodes?.map((ep: any) => ({

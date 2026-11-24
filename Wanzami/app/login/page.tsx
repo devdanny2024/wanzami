@@ -8,7 +8,7 @@ export default function LoginPage() {
 
   return (
     <AuthPage
-      onAuth={() => router.push("/")}
+      onAuth={() => router.push("/profiles")}
       onShowSignup={() => router.push("/register")}
     />
   );

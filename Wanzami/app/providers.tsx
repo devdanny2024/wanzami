@@ -3,6 +3,7 @@
 import { CookieConsent } from "@/components/CookieConsent";
 import { Toaster } from "@/components/ui/toaster";
 import NextTopLoader from "nextjs-toploader";
+import { CinemaFrame } from "@/components/cinema/CinemaChrome";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -15,7 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         easing="ease"
         speed={400}
       />
-      {children}
+      <CinemaFrame>{children}</CinemaFrame>
       <CookieConsent />
       <Toaster richColors position="top-right" />
     </>

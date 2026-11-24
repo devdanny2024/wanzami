@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import cinema from "@/components/cinema/cinema.module.css";
 
 function getExpiryMs(token: string | null) {
   if (!token) return null;
@@ -116,7 +117,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       // exists to be found by search engines and shared, so bouncing anonymous
       // visitors to /splash would defeat its entire purpose.
       const isPublicRoute =
-        pathname?.startsWith("/blog") || pathname?.startsWith("/contact");
+        pathname?.startsWith("/blog") || pathname?.startsWith("/contact") ||
+        ["/", "/movies", "/series", "/originals", "/discover", "/search", "/about"].includes(pathname ?? "");
       // Individual title pages render a public teaser (poster, synopsis, buy/
       // sign-up CTA) for anonymous visitors, so a shared movie link actually
       // shows the movie instead of bouncing to /splash. A logged-in user with
@@ -129,7 +131,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         token = refreshed ? localStorage.getItem("accessToken") : null;
         if (!token) {
           setCanRenderShell(false);
-          router.replace("/splash");
+          router.replace("/login");
           return;
         }
       }
@@ -163,7 +165,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       const onPublicRoute =
         pathname?.startsWith("/blog") ||
         pathname?.startsWith("/contact") ||
-        pathname?.startsWith("/title/");
+        pathname?.startsWith("/title/") ||
+        ["/", "/movies", "/series", "/originals", "/discover", "/search", "/about"].includes(pathname ?? "");
       const endSession = () => {
         if (!onPublicRoute) logout();
       };
@@ -206,7 +209,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-cs-paper text-cs-ink cs-paper-root">
+    <div className={`${cinema.site} min-h-screen bg-cs-paper text-cs-ink cs-paper-root`}>
       <Navbar
         currentPage={currentPage}
         onNavigate={(page) => {
@@ -217,7 +220,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         onLogout={logout}
         isAuthenticated={true}
       />
-      <main className={`${mainPadding} px-4 md:px-6`}>{children}</main>
+      <main id="main-content" className="cinema-main">{children}</main>
       <Footer />
     </div>
   );

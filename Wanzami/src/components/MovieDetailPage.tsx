@@ -1,7 +1,7 @@
 'use client';
 
-import { Play, Plus, Share2, ThumbsUp, X, Lock, Volume2, VolumeX, Clock } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Play, Plus, Share2, ThumbsUp, X, Lock, Clock } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { MovieCard, MovieData } from './MovieCard';
@@ -37,8 +37,6 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
   const [liked, setLiked] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [showTrailerModal, setShowTrailerModal] = useState(false);
-  const [heroMuted, setHeroMuted] = useState(true);
-  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -67,15 +65,7 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
     void loadRelated();
   }, [country, movie]);
 
-  useEffect(() => {
-    const heroVideo = heroVideoRef.current;
-    if (!heroVideo) return;
-    if (showTrailerModal) {
-      heroVideo.pause();
-    } else {
-      void heroVideo.play().catch(() => undefined);
-    }
-  }, [showTrailerModal]);
+
 
   useEffect(() => {
     const targetId = movie?.backendId ?? movie?.id;
@@ -182,39 +172,18 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
     'flex items-center justify-center w-12 h-12 md:w-14 md:h-14 border-2 transition-transform hover:-translate-y-0.5 active:translate-y-px';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="cinema-detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       {/* Hero banner — bordered box on paper, matching the homepage hero */}
-      <div className="container-page pt-6 md:pt-10">
-        <div className="relative cs-border cs-shadow bg-cs-ink overflow-hidden aspect-[16/9] md:aspect-[21/9]">
-          {movie.shortTrailerUrl || movie.trailerUrl ? (
-            <video
-              className="w-full h-full object-cover"
-              ref={heroVideoRef}
-              src={movie.shortTrailerUrl || movie.trailerUrl}
-              autoPlay
-              muted={heroMuted}
-              loop
-              playsInline
-              poster={movie.image}
-            />
-          ) : (
-            <ImageWithFallback src={movie.image} alt={movie.title} className="w-full h-full object-cover" />
-          )}
+      <div className="container-page pt-6 md:pt-10 cinema-detail-hero">
+        <div className="relative cs-border cs-shadow bg-cs-ink overflow-hidden aspect-[16/9] md:aspect-[21/9] cinema-detail-image">
+          <ImageWithFallback src={movie.image} alt={movie.title} className="w-full h-full object-cover cinema-detail-still" />
 
           {/* Gradients */}
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
 
           {/* Hero mute toggle */}
-          {movie.shortTrailerUrl || movie.trailerUrl ? (
-            <button
-              onClick={() => setHeroMuted((m) => !m)}
-              className="absolute bottom-4 right-4 z-20 w-11 h-11 bg-cs-ink border-2 border-cs-paper flex items-center justify-center text-cs-paper transition hover:bg-cs-rust hover:border-cs-rust"
-              aria-label={heroMuted ? 'Unmute trailer' : 'Mute trailer'}
-            >
-              {heroMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-            </button>
-          ) : null}
+
 
           {/* Content */}
           <div className="absolute inset-0 flex items-end p-6 md:p-10">

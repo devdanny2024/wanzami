@@ -119,7 +119,7 @@ export default function MyListPage() {
       )}
 
       {!loading && !error && items.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {items.map((movie) => (
             <motion.div
               key={movie.backendId ?? movie.id}

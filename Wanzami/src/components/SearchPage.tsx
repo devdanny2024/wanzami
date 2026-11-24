@@ -151,7 +151,7 @@ export function SearchPage({ onMovieClick, movies, loading, error }: SearchPageP
               </div>
 
               {filteredMovies.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                   {filteredMovies.map((movie) => (
                     <motion.div
                       key={movie.id}
@@ -214,7 +214,7 @@ export function SearchPage({ onMovieClick, movies, loading, error }: SearchPageP
               exit={{ opacity: 0 }}
             >
               <h2 className="font-heading text-cs-ink mb-6 tracking-wide uppercase text-2xl md:text-3xl">Browse All</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                 {allMovies.map((movie, index) => (
                   <motion.div
                     key={movie.id}

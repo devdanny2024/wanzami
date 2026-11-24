@@ -130,7 +130,7 @@ export default function MyMoviesPage() {
       {!loading && !error && active.length > 0 && (
         <div className="space-y-4 mb-10">
           <h2 className="font-heading text-cs-ink text-2xl tracking-wide uppercase">Active purchases</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
             {active.map((item) => renderCard(item, false))}
           </div>
         </div>
@@ -139,7 +139,7 @@ export default function MyMoviesPage() {
       {!loading && !error && expired.length > 0 && (
         <div className="space-y-4">
           <h2 className="font-heading text-cs-ink text-2xl tracking-wide uppercase">Previously purchased</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
             {expired.map((item) => renderCard(item, true))}
           </div>
         </div>

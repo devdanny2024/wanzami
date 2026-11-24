@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
@@ -12,6 +12,8 @@ interface AuthPageProps {
 }
 
 export function AuthPage({ onAuth, onShowSignup }: AuthPageProps) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -107,7 +109,7 @@ export function AuthPage({ onAuth, onShowSignup }: AuthPageProps) {
               <button
                 type="button"
                 onClick={handleGoogle}
-                disabled={googleLoading}
+                disabled={googleLoading || !ready}
                 className="w-full bg-cs-paper cs-border-thin text-cs-ink py-3 font-mono text-xs font-bold uppercase tracking-[0.08em] transition-colors hover:bg-cs-paper/70 flex items-center justify-center gap-3 disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden>
@@ -192,7 +194,7 @@ export function AuthPage({ onAuth, onShowSignup }: AuthPageProps) {
                 type="submit"
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
-                disabled={loading}
+                disabled={loading || !ready}
                 className="w-full bg-cs-rust text-cs-paper font-mono text-sm font-bold uppercase tracking-[0.07em] py-3 cs-shadow-sm transition-transform hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 <span className="flex items-center justify-center gap-2">
