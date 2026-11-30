@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { introVariants, pickIntroVariant, personaliseIntro, renderIntro, lagosClock } from "./filmmakerIntro.js";
-import { hardBounceRecipients, sanitiseMailboxHtml } from "../services/mailSuite.js";
+import { hardBounceRecipients, sanitiseMailboxHtml, isOutreachOptOut } from "../services/mailSuite.js";
 import mailRoutes from "../routes/mailSuiteRoutes.js";
 import outreachRoutes, { outreachSettingsSchema } from "../routes/filmmakerOutreachRoutes.js";
 import { signAccessToken } from "../auth/jwt.js";
@@ -17,7 +17,20 @@ test("intro personalisation escapes content and cannot inject subject headers", 
   assert.equal(personaliseIntro("Hello {{name}}", "Studio\r\nBcc: other@test.test"), "Hello Studio Bcc: other@test.test");
   const rendered = renderIntro("Hello {{name}}", "Hello {{name}}\n\nA film conversation.", '<img src=x onerror="alert(1)">', "https://api.wanzami.tv/api/filmmaker-outreach/unsubscribe/example");
   assert.ok(rendered.html.includes("&lt;img"));assert.ok(!rendered.html.includes('<img src=x'));
-  assert.ok(rendered.text.includes("Unsubscribe:"));assert.ok(rendered.html.includes("Unsubscribe"));
+  assert.ok(rendered.text.includes('Reply "unsubscribe"'));
+  assert.ok(!rendered.text.includes("/filmmaker-outreach/unsubscribe/"));
+  assert.ok(rendered.html.includes('href="https://api.wanzami.tv/api/filmmaker-outreach/unsubscribe/example">Unsubscribe</a>'));
+});
+test("all ten introductions ask for a 15-minute conversation without requesting film materials", () => {
+  for (const item of introVariants) {
+    assert.match(item.body, /15-minute conversation/);
+    assert.doesNotMatch(item.body, /trailer|screener|synopsis|send.*film/i);
+  }
+});
+test("reply opt-outs work without interpreting a quoted footer as an opt-out", () => {
+  for (const text of ["Unsubscribe", "Please unsubscribe me.", "Please remove me from this list.", "Hi,\nPlease unsubscribe me.", "Stop emailing me."]) assert.ok(isOutreachOptOut(text));
+  assert.ok(!isOutreachOptOut('Tuesday works.\n\nOn Monday, Wanzami wrote:\n> Prefer no further introductions? Reply "unsubscribe" to opt out.'));
+  assert.ok(!isOutreachOptOut('Yes, happy to speak.\n\nPrefer no further introductions? Reply "unsubscribe" to opt out.'));
 });
 test("day and schedule follow Lagos across midnight", () => {
   assert.deepEqual(lagosClock(new Date("2026-11-30T23:30:00Z")), { day: "2026-12-01", minute: 30 });

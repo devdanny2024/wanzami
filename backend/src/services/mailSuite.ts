@@ -110,6 +110,11 @@ export function hardBounceRecipients(source: string): string[] {
   });
 }
 
+export function isOutreachOptOut(text: string): boolean {
+  const reply = text.split(/^(?:On .+wrote:|From:\s|>\s?|[- ]*Original Message[- ]*)/mi)[0].slice(0, 5000);
+  return /^\s*(?:(?:please|kindly)\s+|I(?: would|'d) like to\s+)?(?:unsubscribe\b|remove me\b|stop (?:emailing|contacting|sending)\b|do not (?:contact|email)\b|don['’]t (?:contact|email)\b)/mi.test(reply);
+}
+
 let syncing = false;
 export async function syncOutreachReplies() {
   if (syncing) return;
@@ -139,7 +144,18 @@ export async function syncOutreachReplies() {
             }
           }
         } else if (from.length && !/^(?:auto-submitted):\s*(?!no\s*$)\S+/mi.test(headers)) {
-          await prisma.filmmakerOutreachDelivery.updateMany({ where: { email: { in: from }, sentAt: { lte: date }, status: "SENT" }, data: { status: "REPLIED" } });
+          const matched = await prisma.filmmakerOutreachDelivery.count({ where: { email: { in: from } } });
+          let optedOut = false;
+          if (matched && (row.size || 0) <= MAX_MESSAGE_BYTES) {
+            const raw = await client.fetchOne(row.uid, { source: true }, { uid: true });
+            const parsed = raw && raw.source ? await simpleParser(raw.source) : null;
+            optedOut = isOutreachOptOut(parsed?.text || "");
+          }
+          if (optedOut) {
+            await prisma.filmmakerOutreachDelivery.updateMany({ where: { email: { in: from } }, data: { status: "UNSUBSCRIBED" } });
+          } else {
+            await prisma.filmmakerOutreachDelivery.updateMany({ where: { email: { in: from }, sentAt: { lte: date }, status: "SENT" }, data: { status: "REPLIED" } });
+          }
         }
       }
       const highest = fresh.length ? Math.max(...fresh) : lastUid;

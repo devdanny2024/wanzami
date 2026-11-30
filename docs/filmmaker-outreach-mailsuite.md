@@ -4,7 +4,7 @@ The Admin **Community → MailSuite** screen opens the Wanzami mailbox. **Commun
 
 ## Daily campaign
 
-The default target is 50 introductions every day, distributed between 09:00 and 17:00 in Africa/Lagos. Ten editable variants use the company's/channel's lead name. At each allocation, one of the least-used variants is chosen randomly: a fresh 50-recipient plan gives five slots to each variant. No viewing, revenue or partnership terms are fabricated in the introductory copy.
+The default target is 50 introductions every day, distributed between 09:00 and 17:00 in Africa/Lagos. Ten editable variants use the company's/channel's lead name. At each allocation, one of the least-used variants is chosen randomly: a fresh 50-recipient plan gives five slots to each variant. Every variant asks for a 15-minute conversation and a convenient day/time. The introduction does not request trailers, screeners or submission materials. No viewing, revenue or partnership terms are fabricated in the introductory copy.
 
 Only `EMAIL` leads with `mx_valid` verification and HIGH/MEDIUM confidence qualify. WhatsApp contacts and invalid domains are excluded. A unique normalised email ledger prevents a second introduction to the same address, including differently cased scraper imports. Leads remain separate from platform User records.
 
@@ -12,7 +12,7 @@ The existing server cron worker plans and processes the PostgreSQL outbox every 
 
 The target is a send target, not a delivery guarantee. Insufficient leads, a late start, provider rejection or downtime can cause a visible shortfall. `SENT` means SMTP acceptance. The dashboard separates queued, failed and uncertain handoffs. A DATA timeout or interrupted handoff becomes `UNKNOWN`, is never automatically resent, and must be resolved after checking Sent. Three consecutive failed/uncertain handoffs pause the campaign.
 
-Each introduction has a unique opt-out token and `List-Unsubscribe` / `List-Unsubscribe-Post` headers. GET opens a confirmation page without changing preferences; POST suppresses further introductions. Opt-out state survives a concurrent SMTP acceptance.
+Each introduction has a unique opt-out token and `List-Unsubscribe` / `List-Unsubscribe-Post` headers. GET opens a confirmation page without changing preferences; POST suppresses further introductions. Opt-out state survives a concurrent SMTP acceptance. HTML displays an Unsubscribe label instead of a raw URL. The plain-text footer offers reply-to-unsubscribe, and inbox sync recognises explicit opt-out requests without treating a quoted footer as a request.
 
 ## MailSuite
 
