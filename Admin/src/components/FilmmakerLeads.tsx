@@ -16,12 +16,25 @@ type Lead = {
   country: string | null;
   sourceUrl: string | null;
   scrapedAt: string | null;
+  createdAt: string;
 };
 
 type Facets = {
   confidence: Partial<Record<Lead["confidence"], number>>;
   contactType: Partial<Record<Lead["contactType"], number>>;
 };
+
+type Activity = {
+  lastImportAt: string | null;
+  addedLastImport: number;
+  addedLast7Days: number;
+};
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 const authHeaders = () => {
   const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
@@ -44,6 +57,7 @@ const PAGE_SIZE = 50;
 export function FilmmakerLeads() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [facets, setFacets] = useState<Facets>({ confidence: {}, contactType: {} });
+  const [activity, setActivity] = useState<Activity | null>(null);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
@@ -69,6 +83,7 @@ export function FilmmakerLeads() {
       const data = await res.json();
       setLeads(data.leads ?? []);
       setFacets(data.facets ?? { confidence: {}, contactType: {} });
+      setActivity(data.activity ?? null);
       setTotal(data.total ?? 0);
       setTotalPages(data.totalPages ?? 1);
     } catch {
@@ -154,6 +169,7 @@ export function FilmmakerLeads() {
         </div>
       ),
     },
+    { key: "added", header: "Added", cell: (l) => (l.createdAt ? formatDate(l.createdAt) : "—") },
     { key: "country", header: "Country", cell: (l) => l.country ?? "—" },
     {
       key: "confidence",
@@ -211,6 +227,17 @@ export function FilmmakerLeads() {
           value={String(facets.confidence.HIGH ?? 0)}
           hint="Found as a direct link"
         />
+        {activity ? (
+          <>
+            <CsStat
+              label="Last import"
+              value={activity.lastImportAt ? formatDateTime(activity.lastImportAt) : "Never"}
+              hint="Runs daily"
+            />
+            <CsStat label="New in last import" value={String(activity.addedLastImport)} />
+            <CsStat label="New in 7 days" value={String(activity.addedLast7Days)} />
+          </>
+        ) : null}
       </div>
 
       <CsBox>

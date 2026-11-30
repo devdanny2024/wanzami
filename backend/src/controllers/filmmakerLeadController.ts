@@ -96,6 +96,12 @@ export const importFilmmakerLeads = async (req: Request, res: Response) => {
   });
 };
 
+// Every import touches updatedAt on the rows it sends, and nothing else edits
+// them, so the newest updatedAt marks the last import. An import takes seconds
+// and runs daily; this window groups one import's batches together.
+const IMPORT_WINDOW_MS = 30 * 60 * 1000;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 const ListQuerySchema = z.object({
   contactType: z.enum(["EMAIL", "WHATSAPP"]).optional(),
   confidence: z.enum(["HIGH", "MEDIUM", "LOW"]).optional(),
@@ -133,17 +139,28 @@ export const listFilmmakerLeads = async (req: Request, res: Response) => {
       : {}),
   };
 
-  const [rows, total, byConfidence, byType] = await Promise.all([
+  const [rows, total, byConfidence, byType, latest, addedLast7Days] = await Promise.all([
     prisma.filmmakerLead.findMany({
       where,
-      orderBy: [{ confidence: "asc" }, { createdAt: "desc" }],
+      // Newest first. Confidence-first pinned August's leads to the top, which
+      // made the list look frozen. id breaks ties so pages stay stable.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
     prisma.filmmakerLead.count({ where }),
     prisma.filmmakerLead.groupBy({ by: ["confidence"], _count: true }),
     prisma.filmmakerLead.groupBy({ by: ["contactType"], _count: true }),
+    prisma.filmmakerLead.aggregate({ _max: { updatedAt: true } }),
+    prisma.filmmakerLead.count({ where: { createdAt: { gte: new Date(Date.now() - WEEK_MS) } } }),
   ]);
+
+  const lastImportAt = latest._max.updatedAt;
+  const addedLastImport = lastImportAt
+    ? await prisma.filmmakerLead.count({
+        where: { createdAt: { gte: new Date(lastImportAt.getTime() - IMPORT_WINDOW_MS) } },
+      })
+    : 0;
 
   return res.status(200).json({
     leads: rows.map((r) => ({ ...r, id: r.id.toString() })),
@@ -154,6 +171,11 @@ export const listFilmmakerLeads = async (req: Request, res: Response) => {
     facets: {
       confidence: Object.fromEntries(byConfidence.map((r) => [r.confidence, r._count])),
       contactType: Object.fromEntries(byType.map((r) => [r.contactType, r._count])),
+    },
+    activity: {
+      lastImportAt: lastImportAt?.toISOString() ?? null,
+      addedLastImport,
+      addedLast7Days,
     },
   });
 };
