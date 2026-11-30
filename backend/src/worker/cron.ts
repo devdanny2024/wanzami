@@ -6,6 +6,14 @@ import { computeRecentViews } from "../jobs/recentViews.js";
 import { processAvailabilityTransitions } from "../jobs/availability.js";
 import { publishScheduledPosts } from "../jobs/blogScheduler.js";
 import { failStaleUploads } from "../jobs/staleUploads.js";
+import { tickFilmmakerOutreach } from "../services/filmmakerOutreach.js";
+import { syncOutreachReplies } from "../services/mailSuite.js";
+
+// Database-backed outbox: no browser or personal-computer session is required.
+cron.schedule("* * * * *", () => {
+  void tickFilmmakerOutreach().catch(error => console.error("[outreach] tick failed", { code: error?.code || "OUTREACH_TICK_FAILED" }));
+});
+cron.schedule("*/5 * * * *", () => { void syncOutreachReplies(); });
 
 const popularityCron = process.env.POPULARITY_CRON || "0 3 * * *"; // daily at 03:00
 const preferencesCron = process.env.PREFERENCES_CRON || "30 3 * * *"; // daily at 03:30

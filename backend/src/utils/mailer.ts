@@ -29,24 +29,41 @@ export const sendEmail = async (options: {
   to: string;
   subject: string;
   html: string;
-}): Promise<{ ok: boolean; error?: string }> => {
+  text?: string;
+  replyTo?: string;
+  inReplyTo?: string;
+  references?: string[];
+  headers?: Record<string, string>;
+  strict?: boolean;
+}): Promise<{ ok: boolean; error?: string; messageId?: string; uncertain?: boolean }> => {
   if (!transporter) {
+    if (options.strict) return { ok: false, error: "SMTP is not configured" };
     console.log(
       `[MAILER MOCK] To: ${options.to}\nSubject: ${options.subject}\n${options.html}`
     );
     return { ok: true };
   }
   try {
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from,
       to: options.to,
       subject: options.subject,
       html: options.html,
+      text: options.text,
+      replyTo: options.replyTo,
+      inReplyTo: options.inReplyTo,
+      references: options.references,
+      headers: options.headers,
     });
-    return { ok: true };
+    if (options.strict && info.rejected?.length) return { ok: false, uncertain: Boolean(info.accepted?.length), error: "SMTP rejected one or more recipients. Check Sent before sending again." };
+    if (options.strict && !info.accepted?.length) return { ok: false, error: "SMTP did not accept the recipient" };
+    return { ok: true, messageId: info.messageId };
   } catch (err: any) {
     const message = err?.message ?? String(err);
     console.error(`[MAILER] Failed to send to ${options.to}:`, message);
-    return { ok: false, error: message };
+    return { ok: false, error: message, uncertain: err?.command === "DATA" || ["ETIMEDOUT", "ECONNECTION", "ESOCKET"].includes(err?.code) };
   }
 };
+
+export const smtpReady = () => Boolean(transporter);
+export const mailboxAddress = () => (process.env.SMTP_FROM?.match(/<([^>]+)>/)?.[1] || process.env.SMTP_USER || "").trim();

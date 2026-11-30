@@ -70,6 +70,8 @@ export const navGroups: NavGroup[] = [
     label: "Community",
     items: [
       { id: "users", label: "Users", icon: Users },
+      { id: "mailsuite", label: "MailSuite", icon: Mail },
+      { id: "filmmakeroutreach", label: "Daily Outreach", icon: Contact },
       { id: "notifications", label: "Notifications", icon: Bell },
       { id: "support", label: "Support", icon: MessageCircle },
       { id: "moderation", label: "Moderation", icon: Shield },

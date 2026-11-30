@@ -142,6 +142,7 @@ export const listFilmmakerLeads = async (req: Request, res: Response) => {
   const [rows, total, byConfidence, byType, latest, addedLast7Days] = await Promise.all([
     prisma.filmmakerLead.findMany({
       where,
+      include: { outreach: { select: { status: true, variantId: true, sentAt: true } } },
       // Newest first. Confidence-first pinned August's leads to the top, which
       // made the list look frozen. id breaks ties so pages stay stable.
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],

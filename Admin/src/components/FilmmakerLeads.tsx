@@ -17,6 +17,7 @@ type Lead = {
   sourceUrl: string | null;
   scrapedAt: string | null;
   createdAt: string;
+  outreach?: { status: string; variantId: string; sentAt: string | null } | null;
 };
 
 type Facets = {
@@ -132,6 +133,7 @@ export function FilmmakerLeads() {
   };
 
   const columns: CsColumn<Lead>[] = [
+    { key: "outreach", header: "Outreach", cell: (lead) => <span style={{ fontSize: 13 }}>{lead.outreach?.status.replace(/_/g, " ") || "Not contacted"}</span> },
     {
       key: "name",
       header: "Name",
@@ -210,11 +212,14 @@ export function FilmmakerLeads() {
         slug="Creator acquisition"
         chip={`${total} total`}
         actions={
+          <>
+          <CsButton variant="ink" onClick={() => { window.location.hash = "filmmakeroutreach"; }}>Daily outreach</CsButton>
           <CsButton variant="outline" onClick={exportCsv}>
             <span className="flex items-center gap-2">
               <Download size={14} /> Export page
             </span>
           </CsButton>
+          </>
         }
       />
 

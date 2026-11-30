@@ -24,6 +24,8 @@ import { ProcessManagement } from './components/ProcessManagement';
 import { CreatorHub } from './components/CreatorHub';
 import { CreatorSubmissions } from './components/CreatorSubmissions';
 import { FilmmakerLeads } from './components/FilmmakerLeads';
+import { FilmmakerOutreach } from './components/FilmmakerOutreach';
+import { MailSuite } from './components/MailSuite';
 import { LiveStudio } from './components/LiveStudio';
 import { CommandPalette } from './components/CommandPalette';
 import { findNav } from './lib/nav';
@@ -216,6 +218,10 @@ function AppContent() {
         return <CreatorSubmissions />;
       case 'filmmakerleads':
         return <FilmmakerLeads />;
+      case 'filmmakeroutreach':
+        return <FilmmakerOutreach />;
+      case 'mailsuite':
+        return <MailSuite />;
       default:
         return <Dashboard />;
     }

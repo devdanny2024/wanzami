@@ -1021,10 +1021,72 @@ model FilmmakerLead {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  outreach FilmmakerOutreachDelivery?
+
   // Re-running the scraper re-sends the same contacts, so imports upsert.
   @@unique([contactType, contactValue])
   @@index([confidence, contactType])
   @@index([country])
+}
+
+// Separate from subscriber campaigns and User records. One introduction per
+// normalised email address, even when a scraper later imports another casing.
+model FilmmakerOutreachSettings {
+  id           String   @id @default("intro")
+  enabled      Boolean  @default(false)
+  dailyTarget  Int      @default(50)
+  startHour    Int      @default(9)
+  endHour      Int      @default(17)
+  templates    Json
+  lastError    String?
+  updatedAt    DateTime @updatedAt
+}
+
+model FilmmakerOutreachDelivery {
+  id               String   @id @default(cuid())
+  leadId           BigInt?  @unique
+  lead             FilmmakerLead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  email            String   @unique
+  name             String
+  variantId        String
+  subject          String
+  body             String
+  day              String
+  status           String   @default("QUEUED")
+  scheduledAt      DateTime
+  claimedAt        DateTime?
+  sentAt           DateTime?
+  messageId        String?
+  error            String?
+  unsubscribeToken String   @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([day, status, scheduledAt])
+  @@index([messageId])
+}
+
+model MailSuiteState {
+  id          String   @id @default("inbox")
+  uidValidity String?
+  lastUid     Int      @default(0)
+  lastSyncAt  DateTime?
+  lastError   String?
+  updatedAt   DateTime @updatedAt
+}
+
+// Idempotency ledger for manually composed/replied messages. An uncertain SMTP
+// result must be checked in Sent, never silently retried by a proxy or browser.
+model MailSuiteSend {
+  id          String   @id
+  to          String
+  subject     String
+  body        String
+  status      String   @default("SENDING")
+  messageId   String?
+  error       String?
+  createdAt   DateTime @default(now())
+  sentAt      DateTime?
 }
 
 // Discover: an Admin-set image for one language / genre / collection door.
