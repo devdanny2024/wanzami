@@ -1101,7 +1101,7 @@ export const updateTitle = async (req: Request, res: Response) => {
   try {
     const title = await prisma.$transaction(async tx => {
       const current = await tx.title.findUnique({ where: { id } });
-      if (current && !(data.archived ?? current.archived) && !(data.pendingReview ?? current.pendingReview)) await assertCreatorFilmPublishable(tx, id, data);
+      if (current && !(data.archived ?? current.archived) && !(data.pendingReview ?? current.pendingReview)) await assertCreatorFilmPublishable(tx, id, data, !current.archived && !current.pendingReview);
       return tx.title.update({ where: { id }, data });
     });
     void auditLog({

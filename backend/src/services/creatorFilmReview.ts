@@ -43,12 +43,15 @@ export async function approveCreatorFilm(tx: Prisma.TransactionClient, id: bigin
   return { submission: updated, job, key: s.fileKey };
 }
 
-export async function assertCreatorFilmPublishable(tx: Pick<Prisma.TransactionClient, "creatorSubmission" | "title" | "uploadJob">, titleId: bigint, changes?: { genres?: string[]; languages?: string[]; collections?: string[] }) {
+export async function assertCreatorFilmPublishable(tx: Pick<Prisma.TransactionClient, "creatorSubmission" | "title" | "uploadJob">, titleId: bigint, changes?: { genres?: string[]; languages?: string[]; collections?: string[] }, allowLegacyLiveEdit = false) {
   const links = await tx.creatorSubmission.findMany({ where: { linkedTitleId: titleId }, include: { creator: { select: { status: true } } } });
   if (!links.length) return; // Existing staff-uploaded catalogue uses its established workflow.
-  if (links.some(s => s.status !== "APPROVED" || !s.filmKycReviewedAt || !s.categoryReviewedAt || s.creator.status !== "ACTIVE")) throw new FilmReviewError(409, "Film KYC and category approval are required before publication");
   const title = await tx.title.findUnique({ where: { id: titleId }, include: { assetVersions: true } });
   if (!title) throw new FilmReviewError(404, "Title not found");
+  // Existing live, manually linked films keep normal metadata editing. This
+  // exception cannot expose a hidden film or bypass a new publish action.
+  if (allowLegacyLiveEdit && !title.archived && !title.pendingReview && links.every(s => s.status === "APPROVED" && !s.filmKycReviewedAt && !s.categoryReviewedAt && !s.masterUploadedAt)) return;
+  if (links.some(s => s.status !== "APPROVED" || !s.filmKycReviewedAt || !s.categoryReviewedAt || s.creator.status !== "ACTIVE")) throw new FilmReviewError(409, "Film KYC and category approval are required before publication");
   const categories = { ...title, ...changes };
   if (!categories.languages.length || categories.languages.some(x => !(LANGUAGE_SLUGS as readonly string[]).includes(x)) || !categories.genres.length || categories.genres.some(x => !(GENRE_SLUGS as readonly string[]).includes(x)) || !categories.collections.length || categories.collections.some(x => !(COLLECTION_SLUGS as readonly string[]).includes(x))) throw new FilmReviewError(409, "Select valid language, genre and collection categories before publication");
   const latest = await tx.uploadJob.findFirst({ where: { titleId }, orderBy: { createdAt: "desc" } });

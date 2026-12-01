@@ -36,6 +36,13 @@ test("creator approval and publication pipeline against isolated database", { sk
     await db.creatorAccount.update({ where: { id: creator.id }, data: { status: "ACTIVE" } });
     await db.creatorSubmission.update({ where: { id: s.id }, data: { filmKycReviewedAt: null } });
     await assert.rejects(assertCreatorFilmPublishable(db, title.id), /Film KYC/);
+    const legacyTitle = await db.title.create({ data: { name: "Existing live fixture", type: "MOVIE", archived: false, pendingReview: false } });
+    await create({ status: "APPROVED", linkedTitleId: legacyTitle.id, masterUploadedAt: null, fileKey: null });
+    await assert.rejects(assertCreatorFilmPublishable(db, legacyTitle.id), /Film KYC/);
+    await assertCreatorFilmPublishable(db, legacyTitle.id, undefined, true);
+    await db.title.update({ where: { id: legacyTitle.id }, data: { archived: true } });
+    await assert.rejects(assertCreatorFilmPublishable(db, legacyTitle.id, undefined, true), /Film KYC/);
+    await db.title.delete({ where: { id: legacyTitle.id } });
     await db.title.delete({ where: { id: title.id } });
   } finally { await db.creatorAccount.delete({ where: { id: creator.id } }); await db.$disconnect(); }
 });

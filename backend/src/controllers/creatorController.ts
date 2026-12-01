@@ -1025,7 +1025,7 @@ export const getPublicCreatorProfile = async (req: Request, res: Response) => {
   const titleIds = submissions.map((s) => s.linkedTitleId as bigint);
   const titles = titleIds.length
     ? await prisma.title.findMany({
-        where: { id: { in: titleIds }, archived: false },
+        where: { id: { in: titleIds }, archived: false, pendingReview: false },
         select: { id: true, name: true, posterUrl: true, thumbnailUrl: true },
       })
     : [];
