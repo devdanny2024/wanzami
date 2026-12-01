@@ -24,6 +24,7 @@ import { ProcessManagement } from './components/ProcessManagement';
 import { CreatorHub } from './components/CreatorHub';
 import { CreatorSubmissions } from './components/CreatorSubmissions';
 import { FilmmakerLeads } from './components/FilmmakerLeads';
+import { StatusAdmin } from './components/StatusAdmin';
 import { LiveStudio } from './components/LiveStudio';
 import { CommandPalette } from './components/CommandPalette';
 import { findNav } from './lib/nav';
@@ -206,6 +207,8 @@ function AppContent() {
         return <PushNotifications />;
       case 'support':
         return <SupportTickets />;
+      case 'status':
+        return <StatusAdmin />;
       case 'processes':
         return <ProcessManagement />;
       case 'livestudio':

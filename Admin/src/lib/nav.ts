@@ -83,6 +83,7 @@ export const navGroups: NavGroup[] = [
       { id: "team", label: "Team", icon: ShieldQuestion },
       { id: "email", label: "Email Service", icon: Mail },
       { id: "processes", label: "Processes", icon: Activity },
+      { id: "status", label: "Status", icon: Activity },
       { id: "logs", label: "Logs", icon: Bug },
       { id: "settings", label: "Settings", icon: Settings },
     ],
