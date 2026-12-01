@@ -993,6 +993,18 @@ enum FilmmakerLeadConfidence {
   LOW
 }
 
+// Where a lead stands in manual outreach. CLAIMED is a short hold taken while a
+// team member has the lead open, so two people never message the same number.
+enum LeadOutreachStatus {
+  NEW
+  CLAIMED
+  CONTACTED
+  REPLIED
+  NOT_INTERESTED
+  DO_NOT_CONTACT
+  WRONG_NUMBER
+}
+
 // Prospect list built by the filmmaker-scraper project (D:\Work\filmmaker-scraper).
 // Deliberately NOT stored as User rows: the email audience import creates real
 // users with placeholder passwords, and putting cold prospects there would skew
@@ -1018,6 +1030,16 @@ model FilmmakerLead {
   sourceUrl String?
   scrapedAt DateTime?
 
+  // Manual outreach tracking. The scraper import never writes these, so a daily
+  // re-import cannot reset who has already been contacted.
+  outreachStatus   LeadOutreachStatus @default(NEW)
+  claimedById      BigInt?
+  claimedAt        DateTime?
+  contactedAt      DateTime?
+  contactedById    BigInt?
+  contactedByName  String?
+  outreachNote     String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1025,6 +1047,8 @@ model FilmmakerLead {
   @@unique([contactType, contactValue])
   @@index([confidence, contactType])
   @@index([country])
+  @@index([contactType, outreachStatus])
+  @@index([contactedById, contactedAt])
 }
 
 // Discover: an Admin-set image for one language / genre / collection door.

@@ -4,6 +4,9 @@ import { Permission } from "../auth/permissions.js";
 import {
   importFilmmakerLeads,
   listFilmmakerLeads,
+  whatsappQueueStatus,
+  claimNextWhatsappLead,
+  recordLeadOutcome,
 } from "../controllers/filmmakerLeadController.js";
 
 const router = Router();
@@ -19,5 +22,11 @@ router.get(
   requirePermission(Permission.CREATORS_MANAGE),
   listFilmmakerLeads
 );
+
+// Manual WhatsApp outreach queue. Same permission as the list: this work is creator recruiting.
+const canWork = [requireAuth, requireAdmin, requirePermission(Permission.CREATORS_MANAGE)];
+router.get("/admin/filmmaker-leads/whatsapp-queue", ...canWork, whatsappQueueStatus);
+router.post("/admin/filmmaker-leads/whatsapp-queue/claim", ...canWork, claimNextWhatsappLead);
+router.post("/admin/filmmaker-leads/:id/outreach", ...canWork, recordLeadOutcome);
 
 export default router;
