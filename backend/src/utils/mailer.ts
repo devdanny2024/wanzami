@@ -50,3 +50,13 @@ export const sendEmail = async (options: {
     return { ok: false, error: message };
   }
 };
+
+/**
+ * For the status watchdog: can we log in to the mail server? Returns null when SMTP is not
+ * configured (mail is mocked), so "not set up" is not reported as an outage.
+ */
+export const verifySmtp = async (): Promise<boolean | null> => {
+  if (!transporter) return null;
+  await transporter.verify();
+  return true;
+};

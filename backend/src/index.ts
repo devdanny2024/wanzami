@@ -20,6 +20,7 @@ import pushRoutes from "./routes/pushRoutes.js";
 import creatorRoutes from "./routes/creatorRoutes.js";
 import blogRoutes from "./routes/blogRoutes.js";
 import filmmakerLeadRoutes from "./routes/filmmakerLeadRoutes.js";
+import statusRoutes from "./routes/statusRoutes.js";
 import { recordError } from "./utils/errorLogger.js";
 import type { AuthenticatedRequest } from "./middleware/auth.js";
 import { prisma } from "./prisma.js";
@@ -83,6 +84,7 @@ app.use("/api", pushRoutes);
 app.use("/api", creatorRoutes);
 app.use("/api", blogRoutes);
 app.use("/api", filmmakerLeadRoutes);
+app.use("/api", statusRoutes);
 
 const healthHandler = async (_req: express.Request, res: express.Response) => {
   try {

@@ -6,6 +6,7 @@ export function Footer() {
   const footerLinks = {
     Support: [
       { label: 'Contact', href: '/contact' },
+      { label: 'System status', href: '/status' },
       { label: 'Terms of Use', href: '/policy#terms' },
       { label: 'Privacy Policy', href: '/policy#privacy' },
       { label: 'FAQ', href: '/policy#faq' },

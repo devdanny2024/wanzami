@@ -6,12 +6,15 @@ import { computeRecentViews } from "../jobs/recentViews.js";
 import { processAvailabilityTransitions } from "../jobs/availability.js";
 import { publishScheduledPosts } from "../jobs/blogScheduler.js";
 import { failStaleUploads } from "../jobs/staleUploads.js";
+import { runStatusChecks, pruneStatusChecks } from "../services/statusMonitor.js";
 
 const popularityCron = process.env.POPULARITY_CRON || "0 3 * * *"; // daily at 03:00
 const preferencesCron = process.env.PREFERENCES_CRON || "30 3 * * *"; // daily at 03:30
 const recentViewsCron = process.env.RECENT_VIEWS_CRON || "0 4 * * *"; // daily at 04:00
 const availabilityCron = process.env.AVAILABILITY_CRON || "*/5 * * * *"; // every 5 minutes
 const blogScheduleCron = process.env.BLOG_SCHEDULE_CRON || "* * * * *"; // every minute
+const statusCron = process.env.STATUS_CRON || "* * * * *"; // watchdog: every minute
+const statusPruneCron = process.env.STATUS_PRUNE_CRON || "30 4 * * *"; // daily at 04:30
 const staleUploadCron = process.env.STALE_UPLOAD_CRON || "*/15 * * * *"; // every 15 minutes
 
 cron.schedule(popularityCron, async () => {
@@ -82,3 +85,23 @@ cron.schedule(staleUploadCron, async () => {
 console.log(`[cron] scheduler started with POPULARITY_CRON=${popularityCron}`);
 console.log(`[cron] scheduler started with PREFERENCES_CRON=${preferencesCron}`);
 console.log(`[cron] scheduler started with RECENT_VIEWS_CRON=${recentViewsCron}`);
+
+cron.schedule(statusCron, async () => {
+  try {
+    const result = await runStatusChecks();
+    if (!result.skipped && result.worst !== "OPERATIONAL") {
+      console.warn("[cron] status watchdog:", JSON.stringify(result.results));
+    }
+  } catch (err) {
+    console.error("[cron] status watchdog failed", err);
+  }
+});
+
+cron.schedule(statusPruneCron, async () => {
+  try {
+    const result = await pruneStatusChecks();
+    console.log(`[cron] status checks pruned: ${result.deleted}`);
+  } catch (err) {
+    console.error("[cron] status prune failed", err);
+  }
+});
