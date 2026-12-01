@@ -1,3 +1,4 @@
+import { assertCreatorFilmPublishable, FilmReviewError } from "../services/creatorFilmReview.js";
 import { Request, Response } from "express";
 import crypto from "crypto";
 import path from "path";
@@ -1098,7 +1099,11 @@ export const updateTitle = async (req: Request, res: Response) => {
   }
   if (ppvCurrency !== undefined) data.ppvCurrency = ppvCurrency ?? "NGN";
   try {
-    const title = await prisma.title.update({ where: { id }, data });
+    const title = await prisma.$transaction(async tx => {
+      const current = await tx.title.findUnique({ where: { id } });
+      if (current && !(data.archived ?? current.archived) && !(data.pendingReview ?? current.pendingReview)) await assertCreatorFilmPublishable(tx, id, data);
+      return tx.title.update({ where: { id }, data });
+    });
     void auditLog({
       action: "TITLE_UPDATE",
       resource: id.toString(),
@@ -1106,6 +1111,7 @@ export const updateTitle = async (req: Request, res: Response) => {
     });
     return res.json({ title: { id: title.id.toString(), name: title.name, type: title.type } });
   } catch (err: any) {
+    if (err instanceof FilmReviewError) return res.status(err.status).json({ message: err.message });
     if (err?.code === "P2025") {
       return res.status(404).json({ message: "Title not found" });
     }
@@ -1117,10 +1123,16 @@ export const publishTitle = async (req: Request, res: Response) => {
   const id = req.params.id ? BigInt(req.params.id) : null;
   if (!id) return res.status(400).json({ message: "Missing title id" });
   const publishEpisodes = (req.body as any)?.publishEpisodes ?? true;
-  const title = await prisma.title.update({
-    where: { id },
-    data: { archived: false, pendingReview: false },
-  });
+  let title;
+  try {
+    title = await prisma.$transaction(async tx => {
+      await assertCreatorFilmPublishable(tx, id);
+      return tx.title.update({ where: { id }, data: { archived: false, pendingReview: false } });
+    });
+  } catch (err) {
+    if (err instanceof FilmReviewError) return res.status(err.status).json({ message: err.message });
+    throw err;
+  }
   if (publishEpisodes && title.type === "SERIES") {
     await prisma.episode.updateMany({
       where: { titleId: id },

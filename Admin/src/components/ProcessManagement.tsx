@@ -60,8 +60,8 @@ const isOngoing = (status: UploadJob["status"]) => status === "UPLOADING" || sta
 type TabKey = "ongoing" | "completed" | "failed" | "all";
 
 const tabStyle = (active: boolean): React.CSSProperties => ({
-  border: "2px solid var(--cs-ink)",
-  background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+  border: "1px solid var(--cs-line)",
+  background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
   color: active ? "#fff" : "var(--cs-ink)",
   padding: "8px 14px",
   fontSize: 11,

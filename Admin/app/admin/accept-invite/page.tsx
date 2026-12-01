@@ -46,7 +46,7 @@ const cardStyle: React.CSSProperties = {
 };
 
 const fieldStyle: React.CSSProperties = {
-  border: '2.5px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -84,14 +84,14 @@ const metaRowStyle: React.CSSProperties = {
   fontSize: 11,
   color: 'var(--cs-muted)',
   padding: '8px 0',
-  borderBottom: '1.5px solid var(--cs-line)',
+  borderBottom: '1px solid var(--cs-line)',
 };
 
 function Sprockets() {
   return (
     <div
       style={{
-        background: 'var(--cs-ink)',
+        background: 'var(--cs-inverse)',
         padding: '9px 14px',
         display: 'flex',
         justifyContent: 'space-between',
@@ -109,9 +109,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div style={shellStyle}>
       <div style={cardStyle}>
         <div className="cs-border cs-shadow" style={{ background: 'var(--cs-paper)' }}>
-          <Sprockets />
+
           <div style={{ padding: '26px 28px 28px 28px' }}>{children}</div>
-          <Sprockets />
+
         </div>
         <p
           className="cs-mono"
@@ -269,7 +269,7 @@ function AcceptInviteContent() {
   if (invite.status === 'loading') {
     return (
       <Shell>
-        <CsSlug>Form W-04 · Crew onboarding</CsSlug>
+        <CsSlug>Join the Wanzami team</CsSlug>
         <h1 className="cs-display" style={{ fontSize: 40, color: 'var(--cs-ink)', marginTop: 6 }}>
           Checking your invite
         </h1>
@@ -281,7 +281,7 @@ function AcceptInviteContent() {
                 height: 44,
                 marginBottom: 10,
                 background: 'var(--cs-panel)',
-                border: '1.5px solid var(--cs-line)',
+                border: '1px solid var(--cs-line)',
               }}
             />
           ))}
@@ -297,7 +297,7 @@ function AcceptInviteContent() {
     const alreadyAccepted = invite.code === 'ALREADY_ACCEPTED';
     return (
       <Shell>
-        <CsSlug>Form W-04 · Crew onboarding</CsSlug>
+        <CsSlug>Join the Wanzami team</CsSlug>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
           <h1 className="cs-display" style={{ fontSize: 40, color: 'var(--cs-ink)' }}>
             {alreadyAccepted ? 'Already signed in once' : 'This invite is closed'}
@@ -336,7 +336,7 @@ function AcceptInviteContent() {
 
   return (
     <Shell>
-      <CsSlug>Form W-04 · Crew onboarding</CsSlug>
+      <CsSlug>Join the Wanzami team</CsSlug>
       <h1 className="cs-display" style={{ fontSize: 44, color: 'var(--cs-ink)', marginTop: 6 }}>
         Join the crew
       </h1>
@@ -349,7 +349,7 @@ function AcceptInviteContent() {
           marginTop: 20,
           padding: '14px 16px',
           background: 'var(--cs-panel)',
-          border: '2.5px solid var(--cs-ink)',
+          border: '1px solid var(--cs-line)',
         }}
       >
         <CsSlug>Your booking</CsSlug>
@@ -496,7 +496,7 @@ export default function AcceptInvitePage() {
     <Suspense
       fallback={
         <Shell>
-          <CsSlug>Form W-04 · Crew onboarding</CsSlug>
+          <CsSlug>Join the Wanzami team</CsSlug>
           <h1 className="cs-display" style={{ fontSize: 40, color: 'var(--cs-ink)', marginTop: 6 }}>
             Loading
           </h1>

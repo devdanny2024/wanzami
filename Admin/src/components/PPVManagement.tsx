@@ -5,7 +5,7 @@ import { fetchPpvPurchases, type PpvPurchase } from '@/lib/paymentsClient';
 import { CsBox, CsButton, CsEmpty, CsPageHeader, CsSlug, CsStat, CsTable, CsTag, type CsColumn } from './cs/kit';
 
 const fieldStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -211,7 +211,7 @@ export function PPVManagement() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The box office"
+        title="Pay-per-view"
         chip={`${stats.enabledCount} on sale`}
         slug="Pay-per-view · tickets, prices, takings"
       />
@@ -222,7 +222,7 @@ export function PPVManagement() {
             <div
               key={i}
               className="h-28"
-              style={{ background: 'var(--cs-panel)', border: '1.5px solid var(--cs-line)' }}
+              style={{ background: 'var(--cs-panel)', border: '1px solid var(--cs-line)' }}
             />
           ))
         ) : (
@@ -291,7 +291,7 @@ export function PPVManagement() {
 
         <div className="mt-5">
           {fxLoading ? (
-            <div className="h-16" style={{ background: 'var(--cs-panel)', border: '1.5px solid var(--cs-line)' }} />
+            <div className="h-16" style={{ background: 'var(--cs-panel)', border: '1px solid var(--cs-line)' }} />
           ) : fxOverrides.length === 0 ? (
             <p className="text-xs" style={{ color: 'var(--cs-muted)' }}>
               No admin rates set. Every currency is priced off the live exchange rate.
@@ -299,7 +299,7 @@ export function PPVManagement() {
           ) : (
             <table className="w-full text-xs">
               <thead>
-                <tr style={{ borderBottom: '1.5px solid var(--cs-line)' }}>
+                <tr style={{ borderBottom: '1px solid var(--cs-line)' }}>
                   <th className="text-left py-2 cs-mono" style={{ color: 'var(--cs-muted)' }}>Currency</th>
                   <th className="text-right py-2 cs-mono" style={{ color: 'var(--cs-muted)' }}>Admin rate</th>
                   <th className="text-right py-2 cs-mono" style={{ color: 'var(--cs-muted)' }}>Live rate</th>

@@ -261,7 +261,7 @@ function LivePlaybackPlayer({ src, title }: { src: string; title: string }) {
 }
 
 const fieldStyle: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -271,7 +271,7 @@ const fieldStyle: React.CSSProperties = {
 };
 
 const selectStyle: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -1471,8 +1471,8 @@ export function CreatorHub() {
                             height: 24,
                             width: 24,
                             borderRadius: "50%",
-                            border: "1.5px solid var(--cs-ink)",
-                            background: done ? "var(--cs-ink)" : active ? "var(--cs-brand)" : "var(--cs-paper)",
+                            border: "1px solid var(--cs-line)",
+                            background: done ? "var(--cs-inverse)" : active ? "var(--cs-brand)" : "var(--cs-paper)",
                             color: done || active ? "#fff" : "var(--cs-muted)",
                           }}
                         >
@@ -1525,7 +1525,7 @@ export function CreatorHub() {
                               <SelectTrigger style={{ ...fieldStyle, height: "auto" }}>
                                 <SelectValue placeholder="Select camera" />
                               </SelectTrigger>
-                              <SelectContent style={{ background: "var(--cs-paper)", color: "var(--cs-ink)", border: "2px solid var(--cs-ink)" }}>
+                              <SelectContent style={{ background: "var(--cs-paper)", color: "var(--cs-ink)", border: "1px solid var(--cs-line)" }}>
                                 {videoDevices.length ? (
                                   videoDevices.map((d, idx) => (
                                     <SelectItem key={d.deviceId} value={d.deviceId}>
@@ -1553,7 +1553,7 @@ export function CreatorHub() {
                               <SelectTrigger style={{ ...fieldStyle, height: "auto" }}>
                                 <SelectValue placeholder="Select microphone" />
                               </SelectTrigger>
-                              <SelectContent style={{ background: "var(--cs-paper)", color: "var(--cs-ink)", border: "2px solid var(--cs-ink)" }}>
+                              <SelectContent style={{ background: "var(--cs-paper)", color: "var(--cs-ink)", border: "1px solid var(--cs-line)" }}>
                                 {audioDevices.length ? (
                                   audioDevices.map((d, idx) => (
                                     <SelectItem key={d.deviceId} value={d.deviceId}>
@@ -1624,7 +1624,7 @@ export function CreatorHub() {
                               key={opt.value}
                               className="flex items-start gap-3 p-3 cursor-pointer"
                               style={{
-                                border: privacy === opt.value ? "2px solid var(--cs-ink)" : "1.5px solid var(--cs-line)",
+                                border: privacy === opt.value ? "1px solid var(--cs-line)" : "1px solid var(--cs-line)",
                                 background: privacy === opt.value ? "var(--cs-panel)" : "var(--cs-paper)",
                               }}
                             >

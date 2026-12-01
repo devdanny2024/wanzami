@@ -43,7 +43,7 @@ export function Logs() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The incident sheet"
+        title="System logs"
         chip={loading ? '···' : `${logs.length} entries`}
         slug="System logs · recent errors to help you debug"
       />
@@ -75,7 +75,7 @@ export function Logs() {
             >
               <table className="w-full cs-mono" style={{ borderCollapse: 'collapse', fontSize: 11 }}>
                 <thead>
-                  <tr style={{ borderBottom: '2.5px solid var(--cs-ink)' }}>
+                  <tr style={{ borderBottom: '1px solid var(--cs-line)' }}>
                     <th
                       className="text-left py-2 px-3 font-bold uppercase"
                       style={{ fontSize: 10, letterSpacing: '0.09em', color: 'var(--cs-ink)' }}
@@ -110,7 +110,7 @@ export function Logs() {
                 </thead>
                 <tbody>
                   {logs.map((log) => (
-                    <tr key={log.id} style={{ borderBottom: '1.5px solid var(--cs-line)' }}>
+                    <tr key={log.id} style={{ borderBottom: '1px solid var(--cs-line)' }}>
                       <td className="py-2 px-3" style={{ color: 'var(--cs-muted)' }}>
                         {log.createdAt ? new Date(log.createdAt).toLocaleString() : "--"}
                       </td>

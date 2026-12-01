@@ -71,7 +71,7 @@ function ReviewTimeline({ status }: { status: CreatorSubmission["status"] }) {
               style={{ backgroundColor: done ? RUST : "transparent", border: `1.5px solid ${done ? RUST : MUTED}` }}
             />
             {i < REVIEW_STEPS.length - 1 && (
-              <div className="h-[1.5px] w-4" style={{ backgroundColor: i < resolvedIndex ? RUST : "#d8cbac" }} />
+              <div className="h-[1.5px] w-4" style={{ backgroundColor: i < resolvedIndex ? RUST : "var(--cr-line)" }} />
             )}
           </div>
         );
@@ -132,24 +132,25 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
   };
 
   return (
-    <motion.div variants={cardIn} className="border-[2.5px] p-5" style={{ borderColor: INK, backgroundColor: PANEL }}>
+    <motion.div variants={cardIn} className="border-[2.5px] p-5" style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0">
           <div
             className="flex h-12 w-12 shrink-0 items-center justify-center border-2"
-            style={{ borderColor: INK, backgroundColor: PAPER }}
+            style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}
           >
             <Film className="h-5 w-5" style={{ color: MUTED }} />
           </div>
           <div className="min-w-0">
             <p className="font-mono font-bold truncate">{s.title}</p>
-            {s.synopsis && <p className="mt-1 text-sm" style={{ color: "#3c342a" }}>{s.synopsis}</p>}
+            {s.synopsis && <p className="mt-1 text-sm" style={{ color: "var(--cr-muted)" }}>{s.synopsis}</p>}
             {s.reviewNote && (
               <p className="mt-1.5 text-sm font-medium" style={{ color: RUST }}>{s.reviewNote}</p>
             )}
-            <div className="mt-3 flex items-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-3">
               <Badge tone={submissionTone(s.status)}>{s.status.replace("_", " ")}</Badge>
               <ReviewTimeline status={s.status} />
+              {s.publicationStatus && <Badge tone={s.publicationStatus === "LIVE" ? "good" : "pending"}>{({LIVE:"Live",COMPLETED:"Ready for publication",PROCESSING:"Video processing",FAILED:"Processing needs attention",PENDING:"Preparing release"} as Record<string,string>)[s.publicationStatus] ?? s.publicationStatus}</Badge>}
             </div>
           </div>
         </div>
@@ -202,7 +203,7 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
       </div>
 
       {hasAnalytics && (
-        <div className="mt-4 border-t pt-4" style={{ borderColor: "#d8cbac" }}>
+        <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--cr-line)" }}>
           <button
             onClick={toggle}
             className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] hover:opacity-70"
@@ -253,13 +254,14 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
 function DashboardSkeleton() {
   return (
     <div style={{ backgroundColor: PAPER }} className="min-h-screen">
-      <div className="border-b-[3px] py-3" style={{ borderColor: INK }}>
+      <div className="border-b-[3px] py-3" style={{ borderColor: "var(--cr-line)" }}>
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           <Skeleton className="h-4 w-56" />
         </div>
       </div>
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 space-y-8">
         <Skeleton className="h-9 w-64" />
+        <Card><h2 className="text-lg font-semibold">Every film has its own Film KYC</h2><p className="mt-2 text-base" style={{color:MUTED}}>Add rights evidence with each submission. Wanzami reviews the film, confirms its categories and processes the video before publication. Follow each step here in your Hub.</p></Card>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}
         </div>
@@ -315,17 +317,17 @@ export default function CreatorDashboardPage() {
 
   if (loading) return <DashboardSkeleton />;
 
-  const approvedCount = submissions.filter((s) => s.status === "APPROVED").length;
+  const approvedCount = submissions.filter((s) => s.publicationStatus === "LIVE").length;
   const totalRevenue = submissions.reduce((sum, s) => sum + (s.metrics?.revenueNaira ?? 0), 0);
 
   return (
     <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: INK }}>
+      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: "var(--cr-line)" }}>
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <Logo />
             <span className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em]">
-              Wanzami Pictures &middot; Creator Dashboard
+              Wanzami Creator Hub &middot; Creator Dashboard
             </span>
           </div>
           <div className="flex items-center gap-5">
@@ -362,14 +364,15 @@ export default function CreatorDashboardPage() {
           </div>
           <Link
             href="/creators/submissions/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wider shadow-[4px_4px_0_#161310] transition-transform hover:-translate-y-0.5"
-            style={{ backgroundColor: RUST, color: PAPER }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wider shadow-[4px_4px_0_var(--cr-text)] transition-transform hover:-translate-y-0.5"
+            style={{ backgroundColor: RUST, color: "var(--cr-text)" }}
           >
             <Plus className="h-4 w-4" />
             New submission
           </Link>
         </div>
 
+        <Card><h2 className="text-lg font-semibold">Every film has its own Film KYC</h2><p className="mt-2 text-base" style={{color:MUTED}}>Add rights evidence with each submission. Wanzami reviews the film, confirms its categories and processes the video before publication. Follow each step here in your Hub.</p></Card>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCardLocal label="Submissions" value={String(submissions.length)} icon={Film} />
           <StatCardLocal label="Live" value={String(approvedCount)} icon={Check} accent />
@@ -381,17 +384,17 @@ export default function CreatorDashboardPage() {
           <div className="mt-3">
             {submissions.length === 0 ? (
               <Card className="flex flex-col items-center gap-3 py-12 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: PAPER, border: `2px solid ${INK}` }}>
+                <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: PAPER, border: `2px solid ${"var(--cr-line)"}` }}>
                   <Search className="h-6 w-6" style={{ color: MUTED }} />
                 </div>
                 <p className="font-heading text-2xl uppercase tracking-wide">Nothing here yet</p>
-                <p className="max-w-xs text-sm" style={{ color: "#3c342a" }}>
+                <p className="max-w-xs text-sm" style={{ color: "var(--cr-muted)" }}>
                   Start your first submission and it'll show up here with its review status.
                 </p>
                 <Link
                   href="/creators/submissions/new"
                   className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wider"
-                  style={{ backgroundColor: INK, color: PAPER }}
+                  style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
                 >
                   <Plus className="h-4 w-4" />
                   New submission
@@ -434,13 +437,13 @@ function StatCardLocal({
   return (
     <div
       className="border-[2.5px] p-5"
-      style={{ borderColor: INK, backgroundColor: accent ? INK : PANEL }}
+      style={{ borderColor: "var(--cr-line)", backgroundColor: accent ? "var(--cr-raised)" : PANEL }}
     >
       <div className="flex items-center justify-between">
         <Slug tone={accent ? "rust" : "muted"}>{label}</Slug>
-        <Icon className="h-4 w-4" style={{ color: accent ? "#c9bda3" : MUTED }} />
+        <Icon className="h-4 w-4" style={{ color: accent ? "var(--cr-muted)" : MUTED }} />
       </div>
-      <p className="font-heading mt-1.5 text-4xl tracking-wide sm:text-5xl" style={{ color: accent ? PAPER : INK }}>
+      <p className="font-heading mt-1.5 text-4xl tracking-wide sm:text-5xl" style={{ color: INK }}>
         {value}
       </p>
     </div>

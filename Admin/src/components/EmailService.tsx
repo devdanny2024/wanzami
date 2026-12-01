@@ -285,7 +285,7 @@ const MOVIE_CAMPAIGN_TEMPLATE_BODY = `<!DOCTYPE html>
 </html>`;
 
 const fieldStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -807,7 +807,7 @@ export function EmailService() {
               </div>
             </div>
 
-            <div className="p-3 space-y-2" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+            <div className="p-3 space-y-2" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
               <div className="flex items-center justify-between text-sm">
                 <span style={{ color: 'var(--cs-muted)' }}>Last upload</span>
                 <span style={{ color: 'var(--cs-ink)' }}>{uploadInfo.fileName ?? "—"}</span>
@@ -870,7 +870,7 @@ export function EmailService() {
               </div>
               <div className="space-y-2">
                 <CsSlug>Preview</CsSlug>
-                <div className="p-4 flex flex-col gap-3" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+                <div className="p-4 flex flex-col gap-3" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
                   <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--cs-muted)' }}>
                     <span className="font-bold" style={{ color: 'var(--cs-ink)' }}>To:</span>
                     <span>{sampleRecipient.name ?? "Subscriber"} &lt;{sampleRecipient.email}&gt;</span>
@@ -881,7 +881,7 @@ export function EmailService() {
                   </div>
                   <div
                     className="overflow-y-auto text-sm"
-                    style={{ background: 'var(--cs-paper)', border: '1.5px solid var(--cs-line)', padding: 12, color: 'var(--cs-ink)' }}
+                    style={{ background: 'var(--cs-paper)', border: '1px solid var(--cs-line)', padding: 12, color: 'var(--cs-ink)' }}
                   >
                     {isHtmlTemplate ? (
                       <div
@@ -919,7 +919,7 @@ export function EmailService() {
               <div
                 key={recipient.email}
                 className="flex items-center justify-between px-3 py-2"
-                style={{ border: '1.5px solid var(--cs-line)' }}
+                style={{ border: '1px solid var(--cs-line)' }}
               >
                 <div>
                   <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>{recipient.name || "Unnamed recipient"}</p>
@@ -1001,7 +1001,7 @@ export function EmailService() {
                 <span>Readiness</span>
                 <span>{readyToSend ? "Ready to send" : "Waiting on audience/template"}</span>
               </div>
-              <div style={{ height: 8, background: 'var(--cs-panel)', border: '1.5px solid var(--cs-line)' }}>
+              <div style={{ height: 8, background: 'var(--cs-panel)', border: '1px solid var(--cs-line)' }}>
                 <div
                   style={{
                     height: '100%',
@@ -1014,7 +1014,7 @@ export function EmailService() {
               {lastSend && <p className="text-xs" style={{ color: 'var(--cs-muted)' }}>Last live send: {lastSend}</p>}
             </div>
 
-            <div className="p-3 space-y-2" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+            <div className="p-3 space-y-2" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
               <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--cs-ink)' }}>
                 <MailCheck className="w-4 h-4" style={{ color: 'var(--cs-rust)' }} />
                 <p>Flow</p>

@@ -27,19 +27,16 @@ import {
 } from "@/lib/creatorClient";
 import { Badge, Card, Field, INK, Logo, MUTED, PANEL, PAPER, RUST, Skeleton, Slug, StepIndicator, inputStyle } from "../../_components/kit";
 
-const STEPS = ["Details", "Assets", "Rights", "Review"];
+const STEPS = ["Details", "Assets", "Film KYC", "Review"];
 
-const GENRES = [
-  "Action", "Comedy", "Drama", "Horror", "Romance", "Sci-Fi",
-  "Thriller", "Documentary", "Animation", "Fantasy", "Mystery", "Adventure",
-];
+const GENRES = ["Drama", "Comedy", "Romance", "Thriller", "Crime", "Action", "Horror", "Epic", "Family", "Political", "Faith-Based", "Documentary", "Youth", "Animation", "Short Films"];
 
 const MATURITY_RATINGS = ["G", "PG", "PG-13", "R", "18+"];
 
 const DOCUMENT_KINDS = [
   { value: "copyright_certificate", label: "NCC copyright certificate" },
   { value: "assignment_agreement", label: "Assignment / distribution agreement" },
-  { value: "id", label: "Government-issued ID" },
+  { value: "licence_agreement", label: "Distribution licence" },
   { value: "other", label: "Other" },
 ];
 
@@ -64,7 +61,7 @@ function DetailsStep({
   const [genres, setGenres] = useState<string[]>(submission.genres);
   const [cast, setCast] = useState(submission.cast.join(", "));
   const [crew, setCrew] = useState(submission.crew.join(", "));
-  const [language, setLanguage] = useState(submission.language ?? "English");
+  const [language, setLanguage] = useState(submission.language ?? "");
   const [maturityRating, setMaturityRating] = useState(submission.maturityRating ?? "");
   const [runtimeMinutes, setRuntimeMinutes] = useState(submission.runtimeMinutes?.toString() ?? "");
   const [releaseDate, setReleaseDate] = useState(submission.releaseDate?.slice(0, 10) ?? "");
@@ -79,6 +76,8 @@ function DetailsStep({
   const submit = async () => {
     setError(null);
     if (!title.trim()) return setError("Give the film a title.");
+    if (!language.trim()) return setError("Add the spoken language of your film.");
+    if (!genres.length) return setError("Select at least one genre.");
     if (!synopsis.trim()) return setError("A synopsis is required before you can submit later.");
     setSaving(true);
     try {
@@ -124,7 +123,7 @@ function DetailsStep({
                 style={{
                   border: `1.5px solid ${active ? RUST : INK}`,
                   backgroundColor: active ? RUST : "transparent",
-                  color: active ? PAPER : INK,
+                  color: active ? "var(--cr-on-brand)" : INK,
                 }}
               >
                 {g}
@@ -176,10 +175,9 @@ function DetailsStep({
           onClick={submit}
           disabled={saving}
           className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold uppercase tracking-wider transition-transform hover:-translate-y-0.5 disabled:opacity-50"
-          style={{ backgroundColor: INK, color: PAPER }}
+          style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
         >
           {saving ? "Saving…" : "Continue"}
-          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -209,7 +207,7 @@ function AssetUploadRow({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <div className="border-[2px] p-4" style={{ borderColor: INK, backgroundColor: PAPER }}>
+    <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
       <div className="flex items-center justify-between">
         <span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em]">
           {label}
@@ -219,7 +217,7 @@ function AssetUploadRow({
       </div>
       {uploading ? (
         <div className="mt-3">
-          <div className="h-2 w-full overflow-hidden border-[1.5px]" style={{ borderColor: INK, backgroundColor: PANEL }}>
+          <div className="h-2 w-full overflow-hidden border-[1.5px]" style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}>
             <motion.div className="h-full" style={{ backgroundColor: RUST }} animate={{ width: `${progress}%` }} transition={{ ease: "easeOut", duration: 0.2 }} />
           </div>
           <p className="mt-1 font-mono text-[11px]" style={{ color: MUTED }}>{progress}%</p>
@@ -229,7 +227,7 @@ function AssetUploadRow({
           type="button"
           onClick={() => ref.current?.click()}
           className="mt-3 inline-flex items-center gap-2 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wide"
-          style={{ border: `1.5px solid ${INK}`, color: INK }}
+          style={{ border: `1.5px solid ${"var(--cr-line)"}`, color: INK }}
         >
           <UploadCloud className="h-3.5 w-3.5" />
           {done ? "Replace file" : "Choose file"}
@@ -300,7 +298,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
 
   return (
     <div className="space-y-5">
-      <div className="border-[2px] p-4" style={{ borderColor: INK, backgroundColor: PAPER }}>
+      <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em]">Poster</span>
           {submission.posterUrl && <Badge tone="good">Uploaded</Badge>}
@@ -308,7 +306,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
         <div className="mt-3 flex items-center gap-4">
           {submission.posterUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={submission.posterUrl} alt="" className="h-24 w-16 object-cover border-2" style={{ borderColor: INK }} />
+            <img src={submission.posterUrl} alt="" className="h-24 w-16 object-cover border-2" style={{ borderColor: "var(--cr-line)" }} />
           ) : (
             <div className="flex h-24 w-16 items-center justify-center border-2 border-dashed" style={{ borderColor: MUTED }}>
               <ImagePlus className="h-5 w-5" style={{ color: MUTED }} />
@@ -316,7 +314,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
           )}
           <label
             className="inline-flex cursor-pointer items-center gap-2 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wide"
-            style={{ border: `1.5px solid ${INK}`, color: INK, opacity: posterUploading ? 0.5 : 1 }}
+            style={{ border: `1.5px solid ${"var(--cr-line)"}`, color: INK, opacity: posterUploading ? 0.5 : 1 }}
           >
             {posterUploading ? "Uploading…" : submission.posterUrl ? "Replace" : "Choose image"}
             <input
@@ -359,10 +357,9 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
         <button
           onClick={onContinue}
           className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold uppercase tracking-wider transition-transform hover:-translate-y-0.5"
-          style={{ backgroundColor: INK, color: PAPER }}
+          style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
         >
           Continue
-          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -370,7 +367,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
 }
 
 // ---------------------------------------------------------------------------
-// Step 3: Rights
+// Step 3: Film KYC
 // ---------------------------------------------------------------------------
 
 function RightsStep({
@@ -425,20 +422,20 @@ function RightsStep({
 
   return (
     <div className="space-y-5">
-      <p className="text-sm leading-relaxed" style={{ color: "#3c342a" }}>
+      <p className="text-sm leading-relaxed" style={{ color: "var(--cr-muted)" }}>
         Attach proof you own or hold distribution rights to this film, an NCC copyright certificate, an
         assignment or distribution agreement, or similar paperwork. This protects you if the rights are ever
         disputed.
       </p>
 
-      <div className="border-[2px] p-4" style={{ borderColor: INK, backgroundColor: PAPER }}>
+      <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
         <Slug>Documents</Slug>
         <div className="mt-3 space-y-2">
           {(submission.documents ?? []).length === 0 ? (
             <p className="text-sm" style={{ color: MUTED }}>Nothing uploaded yet.</p>
           ) : (
             submission.documents!.map((d) => (
-              <div key={d.id} className="flex items-center justify-between border-[1.5px] px-3 py-2" style={{ borderColor: "#d8cbac" }}>
+              <div key={d.id} className="flex items-center justify-between border-[1.5px] px-3 py-2" style={{ borderColor: "var(--cr-line)" }}>
                 <div>
                   <p className="font-mono text-sm font-bold">{d.fileName}</p>
                   <p className="font-mono text-[10px]" style={{ color: MUTED }}>
@@ -464,7 +461,7 @@ function RightsStep({
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
             className="inline-flex items-center gap-2 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wide disabled:opacity-50"
-            style={{ border: `1.5px solid ${INK}`, color: INK }}
+            style={{ border: `1.5px solid ${"var(--cr-line)"}`, color: INK }}
           >
             <UploadCloud className="h-3.5 w-3.5" />
             {uploading ? "Uploading…" : "Upload document"}
@@ -483,7 +480,7 @@ function RightsStep({
         </div>
       </div>
 
-      <div className="border-[2px] p-4" style={{ borderColor: INK, backgroundColor: PAPER }}>
+      <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
         <label className="flex items-start gap-3">
           <input type="checkbox" checked={declared} onChange={(e) => setDeclared(e.target.checked)} className="mt-1 h-4 w-4" />
           <span className="text-sm leading-relaxed">
@@ -505,10 +502,9 @@ function RightsStep({
           onClick={submit}
           disabled={saving}
           className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold uppercase tracking-wider transition-transform hover:-translate-y-0.5 disabled:opacity-50"
-          style={{ backgroundColor: INK, color: PAPER }}
+          style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
         >
           {saving ? "Saving…" : "Continue"}
-          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -521,7 +517,7 @@ function RightsStep({
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2" style={{ borderBottom: "1px solid #d8cbac" }}>
+    <div className="flex items-start justify-between gap-4 py-2" style={{ borderBottom: "1px solid var(--cr-line)" }}>
       <span className="font-mono text-[11px] uppercase tracking-wide" style={{ color: MUTED }}>{label}</span>
       <span className="text-right text-sm font-medium">{value}</span>
     </div>
@@ -552,7 +548,9 @@ function ReviewStep({ submission, onSubmitted }: { submission: CreatorSubmission
     { label: "Synopsis", ok: !!submission.synopsis },
     { label: "Master film file", ok: submission.hasMasterFile },
     { label: "Rights declaration", ok: submission.rightsDeclared },
-    { label: "At least one document", ok: (submission.documents?.length ?? 0) > 0 },
+    { label: "Copyright / distribution rights evidence", ok: !!submission.documents?.some(d => ["copyright_certificate", "assignment_agreement", "licence_agreement"].includes(d.kind)) },
+    { label: "Artwork", ok: !!submission.posterUrl },
+    { label: "Spoken language & genres", ok: !!submission.language && submission.genres.length > 0 },
   ];
   const ready = readiness.every((r) => r.ok);
 
@@ -582,7 +580,7 @@ function ReviewStep({ submission, onSubmitted }: { submission: CreatorSubmission
                 className="flex h-5 w-5 items-center justify-center rounded-full"
                 style={{ backgroundColor: r.ok ? RUST : "transparent", border: `1.5px solid ${r.ok ? RUST : MUTED}` }}
               >
-                {r.ok && <Check className="h-3 w-3" style={{ color: PAPER }} />}
+                {r.ok && <Check className="h-3 w-3" style={{ color: "var(--cr-text)" }} />}
               </div>
               <span className="text-sm" style={{ color: r.ok ? INK : MUTED }}>{r.label}</span>
             </div>
@@ -596,11 +594,10 @@ function ReviewStep({ submission, onSubmitted }: { submission: CreatorSubmission
         <button
           onClick={submit}
           disabled={!ready || submitting}
-          className="inline-flex items-center gap-2 px-8 py-3.5 text-base font-bold shadow-[5px_5px_0_#161310] transition-transform hover:-translate-y-0.5 disabled:opacity-40 disabled:hover:translate-y-0"
-          style={{ backgroundColor: RUST, color: PAPER }}
+          className="inline-flex items-center gap-2 px-8 py-3.5 text-base font-bold shadow-[5px_5px_0_var(--cr-text)] transition-transform hover:-translate-y-0.5 disabled:opacity-40 disabled:hover:translate-y-0"
+          style={{ backgroundColor: RUST, color: "var(--cr-text)" }}
         >
           {submitting ? "Submitting…" : "Submit for review"}
-          <ArrowRight className="h-5 w-5" />
         </button>
       </div>
     </div>
@@ -696,12 +693,11 @@ export default function SubmissionWizardPage() {
 
   return (
     <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: INK }}>
+      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: "var(--cr-line)" }}>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-4">
             <Logo className="h-6 w-auto" />
             <Link href="/creators/dashboard" className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em]">
-              <ArrowLeft className="h-3.5 w-3.5" />
               Save & exit
             </Link>
           </div>

@@ -41,17 +41,17 @@ const authHeaders = () => {
 };
 
 const chartAxisTick = {
-  fontFamily: "var(--font-smono), monospace",
-  fontSize: 10,
-  fill: "#6e6a64",
+  fontFamily: "var(--font-inter), Arial, sans-serif",
+  fontSize: 12,
+  fill: "#83918e",
 };
 
 const chartTooltipStyle = {
-  backgroundColor: "#ffffff",
-  border: "2px solid #161310",
-  borderRadius: 0,
-  fontFamily: "var(--font-smono), monospace",
-  fontSize: 11,
+  backgroundColor: "#20262b",
+  border: "1px solid #3b454c",
+  borderRadius: 6,
+  fontFamily: "var(--font-inter), Arial, sans-serif",
+  fontSize: 13,
 };
 
 export function Analytics() {
@@ -133,9 +133,9 @@ export function Analytics() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The numbers"
+        title="Analytics"
         chip="Last 30 days"
-        slug="Analytics · measured, not projected"
+        slug="Audience, revenue and viewing activity"
       />
 
       {error && <CsEmpty slug="Partial report" body={error} />}
@@ -146,7 +146,7 @@ export function Analytics() {
             <div
               key={i}
               className="h-28"
-              style={{ background: "var(--cs-panel)", border: "1.5px solid var(--cs-line)" }}
+              style={{ background: "var(--cs-panel)", border: "1px solid var(--cs-line)" }}
             />
           ))
         ) : (
@@ -165,18 +165,18 @@ export function Analytics() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <CsBox className="p-5">
-          <CsSlug>Reel A · Streams per day · 30 days</CsSlug>
+          <CsSlug>Streams per day · 30 days</CsSlug>
           <div className="mt-4">
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={dailyStreams}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#e3e0da" />
-                <XAxis dataKey="date" tick={chartAxisTick} stroke="#161310" minTickGap={24} />
-                <YAxis tick={chartAxisTick} stroke="#161310" allowDecimals={false} />
-                <Tooltip contentStyle={chartTooltipStyle} labelStyle={{ color: "#6e6a64" }} />
+                <CartesianGrid strokeDasharray="4 4" stroke="#293137" vertical={false} />
+                <XAxis dataKey="date" tick={chartAxisTick} stroke="#3a4549" minTickGap={24} />
+                <YAxis tick={chartAxisTick} stroke="#3a4549" allowDecimals={false} />
+                <Tooltip contentStyle={chartTooltipStyle} labelStyle={{ color: "#a3aaa7" }} />
                 <Line
                   type="monotone"
                   dataKey="streams"
-                  stroke="#d1490f"
+                  stroke="#fd7e14"
                   strokeWidth={2.5}
                   dot={false}
                 />
@@ -190,15 +190,15 @@ export function Analytics() {
           <div className="mt-4">
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={dailyRevenue}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#e3e0da" />
-                <XAxis dataKey="date" tick={chartAxisTick} stroke="#161310" minTickGap={24} />
-                <YAxis tick={chartAxisTick} stroke="#161310" allowDecimals={false} />
+                <CartesianGrid strokeDasharray="4 4" stroke="#293137" vertical={false} />
+                <XAxis dataKey="date" tick={chartAxisTick} stroke="#3a4549" minTickGap={24} />
+                <YAxis tick={chartAxisTick} stroke="#3a4549" allowDecimals={false} />
                 <Tooltip
                   contentStyle={chartTooltipStyle}
-                  labelStyle={{ color: "#6e6a64" }}
+                  labelStyle={{ color: "#a3aaa7" }}
                   formatter={(value: number) => formatCurrency(value as number)}
                 />
-                <Bar dataKey="revenue" fill="#fd7e14" stroke="#161310" strokeWidth={1.5} />
+                <Bar dataKey="revenue" fill="#fd7e14" stroke="#3a4549" strokeWidth={1.5} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -220,7 +220,7 @@ export function Analytics() {
               <div key={t.name} className="flex items-center gap-4">
                 <div
                   className="cs-display w-8 h-8 flex items-center justify-center text-lg"
-                  style={{ background: "var(--cs-ink)", color: "var(--cs-brand)" }}
+                  style={{ background: "var(--cs-inverse)", color: "var(--cs-brand)" }}
                 >
                   {index + 1}
                 </div>
@@ -233,7 +233,7 @@ export function Analytics() {
                       {t.purchases} ticket{t.purchases === 1 ? "" : "s"} · {formatCurrency(t.revenue)}
                     </span>
                   </div>
-                  <div className="h-2.5" style={{ border: "1.5px solid var(--cs-ink)" }}>
+                  <div className="h-2.5" style={{ border: "1px solid var(--cs-line)" }}>
                     <div
                       className="h-full"
                       style={{

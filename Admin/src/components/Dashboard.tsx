@@ -51,17 +51,17 @@ const authHeaders = () => {
 };
 
 const chartAxisTick = {
-  fontFamily: "var(--font-smono), monospace",
-  fontSize: 10,
-  fill: "#6e6a64",
+  fontFamily: "var(--font-inter), Arial, sans-serif",
+  fontSize: 12,
+  fill: "#83918e",
 };
 
 const chartTooltipStyle = {
-  backgroundColor: "#ffffff",
-  border: "2px solid #161310",
-  borderRadius: 0,
-  fontFamily: "var(--font-smono), monospace",
-  fontSize: 11,
+  backgroundColor: "#20262b",
+  border: "1px solid #3b454c",
+  borderRadius: 6,
+  fontFamily: "var(--font-inter), Arial, sans-serif",
+  fontSize: 13,
 };
 
 export function Dashboard() {
@@ -103,6 +103,7 @@ export function Dashboard() {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Africa/Lagos",
   });
 
   const cards =
@@ -116,17 +117,18 @@ export function Dashboard() {
           { label: "PPV tickets today", value: formatNumber(stats.ppvPurchasesToday) },
           { label: "PPV revenue · 7 days", value: formatCurrency(stats.ppvRevenueLast7DaysNaira) },
           { label: "PPV revenue · all time", value: formatCurrency(stats.totalPpvRevenueNaira) },
-          { label: "Titles on the slate", value: formatNumber(stats.moviesAndSeriesCount) },
+          { label: "Catalogue titles", value: formatNumber(stats.moviesAndSeriesCount) },
         ];
 
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The daily report"
+        title="Overview"
         chip={today}
-        slug="Production office · real numbers only"
+        slug="Your platform, at a glance"
       />
 
+      <section className="dashboard-hero"><img className="dashboard-hero-image" src="/brand/cinema-still.webp" alt=""/><div><h2>Your stories.<br/>One workspace.</h2><p>Keep the catalogue moving, connect with filmmakers and follow the numbers.</p><div className="dashboard-hero-actions"><a href="#movies" className="cs-button" data-variant="rust">Manage catalogue</a><a href="#mailsuite" className="cs-button" data-variant="outline">Open MailSuite</a></div></div></section>
       {error && (
         <CsEmpty
           slug="Report unavailable"
@@ -135,13 +137,13 @@ export function Dashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="dashboard-grid">
         {loading && !stats
           ? Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
                 className="h-28"
-                style={{ background: "var(--cs-panel)", border: "1.5px solid var(--cs-line)" }}
+                style={{ background: "var(--cs-panel)", border: "1px solid var(--cs-line)" }}
               />
             ))
           : cards.map((stat) => (
@@ -150,42 +152,42 @@ export function Dashboard() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <CsBox className="p-5">
-          <CsSlug>Reel A · Daily streams · last 7 days</CsSlug>
+      <div className="dashboard-charts">
+        <CsBox>
+          <h2 className="dashboard-section-heading">Streaming activity</h2><p className="dashboard-chart-note">Daily streams · last 30 days</p>
           <div className="mt-4">
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={dailyStreams}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#e3e0da" />
-                <XAxis dataKey="date" tick={chartAxisTick} stroke="#161310" />
-                <YAxis tick={chartAxisTick} stroke="#161310" allowDecimals={false} />
-                <Tooltip contentStyle={chartTooltipStyle} labelStyle={{ color: "#6e6a64" }} />
+                <CartesianGrid strokeDasharray="4 4" stroke="#293137" vertical={false} />
+                <XAxis dataKey="date" tick={chartAxisTick} stroke="#3a4549" />
+                <YAxis tick={chartAxisTick} stroke="#3a4549" allowDecimals={false} />
+                <Tooltip contentStyle={chartTooltipStyle} labelStyle={{ color: "#a3aaa7" }} />
                 <Line
                   type="monotone"
                   dataKey="streams"
-                  stroke="#d1490f"
+                  stroke="#fd7e14"
                   strokeWidth={2.5}
-                  dot={{ fill: "#d1490f", r: 3 }}
+                  dot={{ fill: "#fd7e14", r: 3 }}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </CsBox>
 
-        <CsBox className="p-5">
-          <CsSlug>Box office · Daily PPV revenue (NGN)</CsSlug>
+        <CsBox>
+          <h2 className="dashboard-section-heading">Box office</h2><p className="dashboard-chart-note">Daily PPV revenue · NGN</p>
           <div className="mt-4">
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={dailyRevenue}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#e3e0da" />
-                <XAxis dataKey="date" tick={chartAxisTick} stroke="#161310" />
-                <YAxis tick={chartAxisTick} stroke="#161310" allowDecimals={false} />
+                <CartesianGrid strokeDasharray="4 4" stroke="#293137" vertical={false} />
+                <XAxis dataKey="date" tick={chartAxisTick} stroke="#3a4549" />
+                <YAxis tick={chartAxisTick} stroke="#3a4549" allowDecimals={false} />
                 <Tooltip
                   contentStyle={chartTooltipStyle}
-                  labelStyle={{ color: "#6e6a64" }}
+                  labelStyle={{ color: "#a3aaa7" }}
                   formatter={(value: number) => formatCurrency(value as number)}
                 />
-                <Bar dataKey="revenue" fill="#fd7e14" stroke="#161310" strokeWidth={1.5} />
+                <Bar dataKey="revenue" fill="#fd7e14" stroke="#3a4549" strokeWidth={0} radius={[3,3,0,0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

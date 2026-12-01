@@ -907,10 +907,12 @@ model CreatorSubmission {
   // Master file (multipart upload direct to R2).
   fileKey  String?
   uploadId String?
+  masterUploadedAt DateTime?
 
   // Trailer (same multipart mechanism, separate key).
   trailerKey      String?
   trailerUploadId String?
+  trailerUploadedAt DateTime?
 
   // Poster (small file, proxied through the API).
   posterUrl String?
@@ -919,6 +921,12 @@ model CreatorSubmission {
   rightsDeclared     Boolean   @default(false)
   rightsDeclaredName String?
   rightsDeclaredAt   DateTime?
+
+  languages String[] @default([])
+  collections String[] @default([])
+  filmKycReviewedAt DateTime?
+  filmKycReviewerId BigInt?
+  categoryReviewedAt DateTime?
 
   status     CreatorSubmissionStatus @default(DRAFT)
   reviewNote String?
@@ -942,6 +950,8 @@ model CreatorDocument {
   kind         String
   fileName     String
   fileKey      String
+  encrypted    Boolean @default(false)
+  contentType  String @default("application/octet-stream")
   createdAt    DateTime           @default(now())
 
   @@index([submissionId])

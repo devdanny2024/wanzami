@@ -25,17 +25,17 @@ export function AboutCreator({ titleId }: { titleId: string }) {
   if (!creator) return null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <div className="border-[2px] p-5" style={{ borderColor: INK, backgroundColor: PAPER }}>
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6" style={{"--cr-bg":"#0c0d0f","--cr-panel":"#171a1e","--cr-text":"#f4f2ed","--cr-muted":"#a6abae","--cr-brand":"#fd7e14","--cr-line":"#2b3036"} as React.CSSProperties}>
+      <div className="border-[2px] p-5" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: MUTED }}>
           About the creator
         </p>
         <div className="mt-3 flex items-start gap-4">
           {creator.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={creator.avatarUrl} alt={creator.name} className="h-14 w-14 shrink-0 rounded-full object-cover border-2" style={{ borderColor: INK }} />
+            <img src={creator.avatarUrl} alt={creator.name} className="h-14 w-14 shrink-0 rounded-full object-cover border-2" style={{ borderColor: "var(--cr-line)" }} />
           ) : (
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 font-heading text-xl" style={{ borderColor: INK, backgroundColor: "#f7f1e3" }}>
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 font-heading text-xl" style={{ borderColor: "var(--cr-line)", backgroundColor: "var(--cr-panel)" }}>
               {creator.name.charAt(0)}
             </div>
           )}
@@ -43,7 +43,7 @@ export function AboutCreator({ titleId }: { titleId: string }) {
             <Link href={`/creators/${creator.id}`} className="font-heading text-xl uppercase tracking-wide hover:underline">
               {creator.name}
             </Link>
-            {creator.bio && <p className="mt-1 text-sm" style={{ color: "#3c342a" }}>{creator.bio}</p>}
+            {creator.bio && <p className="mt-1 text-sm" style={{ color: "var(--cr-muted)" }}>{creator.bio}</p>}
             <div className="mt-2 flex items-center gap-3">
               {creator.instagram && (
                 <a href={creator.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">

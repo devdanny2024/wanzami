@@ -40,7 +40,7 @@ const label: React.CSSProperties = {
 
 function Stat({ k, v, tone }: { k: string; v: number | string; tone?: "brand" | "rust" }) {
   return (
-    <div style={{ border: "1.5px solid var(--cs-line)", padding: "9px 11px" }}>
+    <div style={{ border: "1px solid var(--cs-line)", padding: "9px 11px" }}>
       <div style={label}>{k}</div>
       <div
         className="cs-display"
@@ -150,7 +150,7 @@ export function CampaignMonitor() {
         </div>
         <div
           className="mt-1"
-          style={{ height: 10, border: "1.5px solid var(--cs-ink)", background: "var(--cs-panel)" }}
+          style={{ height: 10, border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}
         >
           <div style={{ width: `${pct}%`, height: "100%", background: "var(--cs-brand)" }} />
         </div>
@@ -188,7 +188,7 @@ export function CampaignMonitor() {
               <div
                 key={f.id}
                 className="flex items-start gap-2"
-                style={{ border: "1.5px solid var(--cs-line)", padding: "7px 9px" }}
+                style={{ border: "1px solid var(--cs-line)", padding: "7px 9px" }}
               >
                 <AlertTriangle className="w-3.5 h-3.5" style={{ color: "var(--cs-rust)", flex: "none" }} />
                 <div className="min-w-0">

@@ -1,3 +1,4 @@
+import "./creator-cinema.css";
 import type { Metadata } from "next";
 
 // app/creators/page.tsx is a client component, so it cannot export metadata
@@ -32,5 +33,5 @@ export default function CreatorsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <div className="creator-cinema">{children}</div>;
 }

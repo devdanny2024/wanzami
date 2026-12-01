@@ -42,7 +42,7 @@ function Meter({ value }: { value: number }) {
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      style={{ height: 8, border: "1.5px solid var(--cs-ink)", background: "var(--cs-panel)" }}
+      style={{ height: 8, border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}
     >
       <div style={{ width: `${pct}%`, height: "100%", background: "var(--cs-brand)" }} />
     </div>
@@ -127,8 +127,8 @@ export function UploadDock({
     letterSpacing: "0.08em",
     textTransform: "uppercase",
     padding: "5px 9px",
-    border: "1.5px solid var(--cs-ink)",
-    background: isOn ? "var(--cs-ink)" : "var(--cs-paper)",
+    border: "1px solid var(--cs-line)",
+    background: isOn ? "var(--cs-inverse)" : "var(--cs-paper)",
     color: isOn ? "#fff" : "var(--cs-ink)",
   });
 
@@ -138,21 +138,21 @@ export function UploadDock({
         className="pointer-events-auto"
         style={{
           background: "var(--cs-paper)",
-          border: "2.5px solid var(--cs-ink)",
-          boxShadow: "5px 5px 0 var(--cs-ink)",
+          border: "1px solid var(--cs-line)",
+          boxShadow: "none",
         }}
       >
         {/* Header */}
         <div
           className="px-4 py-3 flex items-center justify-between gap-3"
-          style={{ borderBottom: collapsed ? "none" : "1.5px solid var(--cs-line)" }}
+          style={{ borderBottom: collapsed ? "none" : "1px solid var(--cs-line)" }}
         >
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setCollapsed((c) => !c)}
               aria-label={collapsed ? "Expand upload queue" : "Collapse upload queue"}
               style={{
-                border: "1.5px solid var(--cs-ink)",
+                border: "1px solid var(--cs-line)",
                 background: "var(--cs-paper)",
                 color: "var(--cs-ink)",
                 padding: 3,

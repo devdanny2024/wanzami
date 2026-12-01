@@ -24,7 +24,7 @@ type UserRow = {
 };
 
 const fieldStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -149,7 +149,7 @@ export function UserManagement() {
         <button
           onClick={() => setSelectedUser(u)}
           className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)]"
-          style={{ border: '2px solid var(--cs-ink)', color: 'var(--cs-ink)', letterSpacing: '0.08em' }}
+          style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-ink)', letterSpacing: '0.08em' }}
         >
           Open
         </button>
@@ -160,7 +160,7 @@ export function UserManagement() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The crew list"
+        title="Users"
         chip={loading ? '···' : `${filtered.length} viewers`}
         slug="Registered users · community"
       />
@@ -219,7 +219,7 @@ export function UserManagement() {
             style={{ background: 'var(--cs-paper)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between pb-4" style={{ borderBottom: '2.5px solid var(--cs-ink)' }}>
+            <div className="flex items-start justify-between pb-4" style={{ borderBottom: '1px solid var(--cs-line)' }}>
               <div>
                 <CsSlug>Crew file</CsSlug>
                 <h3 className="cs-display mt-1" style={{ fontSize: 30, color: 'var(--cs-ink)' }}>
@@ -234,7 +234,7 @@ export function UserManagement() {
               <button
                 onClick={() => setSelectedUser(null)}
                 className="cs-mono text-xs font-bold px-2 py-1"
-                style={{ border: '2px solid var(--cs-ink)' }}
+                style={{ border: '1px solid var(--cs-line)' }}
                 aria-label="Close"
               >
                 ✕
@@ -254,7 +254,7 @@ export function UserManagement() {
                   value: selectedUser.totalSpent != null ? `₦${selectedUser.totalSpent.toLocaleString()}` : '—',
                 },
               ].map((f) => (
-                <div key={f.label} className="p-3" style={{ border: '1.5px solid var(--cs-line)' }}>
+                <div key={f.label} className="p-3" style={{ border: '1px solid var(--cs-line)' }}>
                   <CsSlug>{f.label}</CsSlug>
                   <p className="cs-mono text-sm font-bold mt-1" style={{ color: 'var(--cs-ink)' }}>{f.value}</p>
                 </div>

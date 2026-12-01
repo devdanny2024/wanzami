@@ -31,7 +31,7 @@ type Episode = {
 };
 
 const fieldStyle: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -200,7 +200,7 @@ export function SeriesManagement() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The serials"
+        title="Series"
         chip={`${seriesStatusCounts.all} series`}
         slug="Episodic content · seasons and episodes"
         actions={
@@ -243,8 +243,8 @@ export function SeriesManagement() {
               className="cs-mono text-xs font-bold uppercase transition-colors"
               style={{
                 padding: "7px 14px",
-                border: "1.5px solid var(--cs-ink)",
-                background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                border: "1px solid var(--cs-line)",
+                background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                 color: active ? "#fff" : "var(--cs-ink)",
                 letterSpacing: "0.06em",
               }}
@@ -280,7 +280,7 @@ export function SeriesManagement() {
                     </div>
                   )}
                 </div>
-                <div className="p-3 pb-2" style={{ borderTop: "1.5px solid var(--cs-line)" }}>
+                <div className="p-3 pb-2" style={{ borderTop: "1px solid var(--cs-line)" }}>
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className="cs-mono text-xs font-bold uppercase truncate"
@@ -300,7 +300,7 @@ export function SeriesManagement() {
                         }}
                         title="Copy shareable link"
                         className="transition-colors hover:bg-[var(--cs-panel)]"
-                        style={{ border: "1.5px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
+                        style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
                       >
                         <Link2 className="w-3.5 h-3.5" />
                       </button>
@@ -311,7 +311,7 @@ export function SeriesManagement() {
                         }}
                         title="Edit"
                         className="transition-colors hover:bg-[var(--cs-panel)]"
-                        style={{ border: "1.5px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
+                        style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
                       >
                         <Edit className="w-3.5 h-3.5" />
                       </button>
@@ -319,7 +319,7 @@ export function SeriesManagement() {
                         onClick={() => setEpisodesTarget(item)}
                         title="Manage episodes"
                         className="transition-colors hover:bg-[var(--cs-panel)]"
-                        style={{ border: "1.5px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
+                        style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </button>
@@ -354,7 +354,7 @@ export function SeriesManagement() {
                     <button
                       onClick={() => setEpisodesTarget(item)}
                       className="cs-mono text-[10px] font-bold uppercase px-2 py-1.5"
-                      style={{ background: "var(--cs-ink)", color: "#fff", letterSpacing: "0.05em" }}
+                      style={{ background: "var(--cs-inverse)", color: "#fff", letterSpacing: "0.05em" }}
                     >
                       Add episodes
                     </button>
@@ -369,7 +369,7 @@ export function SeriesManagement() {
                         }
                       }}
                       className="cs-mono text-[10px] font-bold uppercase px-2 py-1.5 transition-colors hover:bg-[var(--cs-panel)]"
-                      style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                      style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                     >
                       Publish
                     </button>
@@ -384,7 +384,7 @@ export function SeriesManagement() {
                         }
                       }}
                       className="cs-mono text-[10px] font-bold uppercase px-2 py-1.5 transition-colors hover:bg-[var(--cs-panel)]"
-                      style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                      style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                     >
                       {item.archived ? "Unarchive" : "Archive"}
                     </button>
@@ -782,7 +782,7 @@ function AddEpisodesPanel({
         style={{ background: "var(--cs-paper)", maxHeight: "90vh", overflowY: "auto" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between pb-4" style={{ borderBottom: "2.5px solid var(--cs-ink)" }}>
+        <div className="flex items-start justify-between pb-4" style={{ borderBottom: "1px solid var(--cs-line)" }}>
           <div>
             <CsSlug>Episodes</CsSlug>
             <h3 className="cs-display mt-1" style={{ fontSize: 28, color: "var(--cs-ink)" }}>
@@ -795,7 +795,7 @@ function AddEpisodesPanel({
           <button
             onClick={() => onOpenChange(false)}
             className="cs-mono text-xs font-bold px-2 py-1"
-            style={{ border: "2px solid var(--cs-ink)" }}
+            style={{ border: "1px solid var(--cs-line)" }}
             aria-label="Close"
           >
             ✕
@@ -820,7 +820,7 @@ function AddEpisodesPanel({
                   .sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0));
                 const seasonMeta = seasons.find((s) => Number(s.seasonNumber) === Number(season));
                 return (
-                  <div key={season} className="p-3" style={{ border: "1.5px solid var(--cs-line)", background: "var(--cs-panel)" }}>
+                  <div key={season} className="p-3" style={{ border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <span className="cs-mono text-xs font-bold uppercase" style={{ color: "var(--cs-ink)" }}>
@@ -842,7 +842,7 @@ function AddEpisodesPanel({
                           onClick={() => handleSeasonStatus(seasonMeta?.id, "PUBLISHED")}
                           disabled={!seasonMeta?.id || seasonUpdatingId === seasonMeta?.id}
                           className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)] disabled:opacity-50"
-                          style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)", background: "var(--cs-paper)" }}
+                          style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", background: "var(--cs-paper)" }}
                         >
                           {seasonUpdatingId === seasonMeta?.id ? "…" : "Publish"}
                         </button>
@@ -850,7 +850,7 @@ function AddEpisodesPanel({
                           onClick={() => handleSeasonStatus(seasonMeta?.id, "ARCHIVED")}
                           disabled={!seasonMeta?.id || seasonUpdatingId === seasonMeta?.id}
                           className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)] disabled:opacity-50"
-                          style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)", background: "var(--cs-paper)" }}
+                          style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", background: "var(--cs-paper)" }}
                         >
                           Archive
                         </button>
@@ -889,7 +889,7 @@ function AddEpisodesPanel({
                               disabled={publishingId === ep.id}
                               title="Publish"
                               className="px-2 py-1 transition-colors hover:bg-[var(--cs-panel)] disabled:opacity-50"
-                              style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                              style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                             >
                               {publishingId === ep.id ? "…" : "Publish"}
                             </button>
@@ -898,7 +898,7 @@ function AddEpisodesPanel({
                               disabled={archivingId === ep.id}
                               title="Archive"
                               className="px-2 py-1 transition-colors hover:bg-[var(--cs-panel)] disabled:opacity-50"
-                              style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                              style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                             >
                               {archivingId === ep.id ? "…" : "Archive"}
                             </button>
@@ -931,8 +931,8 @@ function AddEpisodesPanel({
                 onClick={() => setActiveTab(tab)}
                 className="cs-mono text-xs font-bold uppercase px-3 py-1.5"
                 style={{
-                  border: "1.5px solid var(--cs-ink)",
-                  background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                  border: "1px solid var(--cs-line)",
+                  background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                   color: active ? "#fff" : "var(--cs-ink)",
                 }}
               >
@@ -1061,7 +1061,7 @@ function AddEpisodesPanel({
               </p>
             )}
 
-            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1.5px solid var(--cs-line)" }}>
+            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1px solid var(--cs-line)" }}>
               <CsButton variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </CsButton>
@@ -1132,7 +1132,7 @@ function AddEpisodesPanel({
             </div>
 
             {bulkRows.length > 0 && (
-              <div className="space-y-2 p-3" style={{ border: "1.5px solid var(--cs-line)", background: "var(--cs-panel)" }}>
+              <div className="space-y-2 p-3" style={{ border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}>
                 <p className="cs-mono text-[10px] mb-1" style={{ color: "var(--cs-ink)" }}>
                   Attached episodes (order here controls episode creation and video mapping):
                 </p>
@@ -1230,7 +1230,7 @@ function AddEpisodesPanel({
                             }
                             title="Move up"
                             className="px-2 py-1 disabled:opacity-40"
-                            style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                            style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                           >
                             ↑
                           </button>
@@ -1247,7 +1247,7 @@ function AddEpisodesPanel({
                             }
                             title="Move down"
                             className="px-2 py-1 disabled:opacity-40"
-                            style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                            style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                           >
                             ↓
                           </button>
@@ -1265,7 +1265,7 @@ function AddEpisodesPanel({
               </p>
             )}
 
-            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1.5px solid var(--cs-line)" }}>
+            <div className="flex justify-end gap-3 pt-4" style={{ borderTop: "1px solid var(--cs-line)" }}>
               <CsButton variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </CsButton>

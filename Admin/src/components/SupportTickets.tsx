@@ -39,7 +39,7 @@ const authHeaders = () => {
 };
 
 const fieldStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -186,7 +186,7 @@ export function SupportTickets() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The help desk"
+        title="Support tickets"
         chip={loading ? '···' : `${counts["OPEN"] ?? 0} open`}
         slug="Support tickets · contact page and in-app bubble"
         actions={
@@ -290,35 +290,35 @@ export function SupportTickets() {
               <button
                 onClick={() => void loadMessages(t)}
                 className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)]"
-                style={{ border: '2px solid var(--cs-ink)', color: 'var(--cs-ink)', letterSpacing: '0.08em' }}
+                style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-ink)', letterSpacing: '0.08em' }}
               >
                 View thread
               </button>
               <button
                 onClick={() => void updateStatus(t.id, "OPEN")}
                 className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)]"
-                style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
+                style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
               >
                 Open
               </button>
               <button
                 onClick={() => void updateStatus(t.id, "IN_PROGRESS")}
                 className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)]"
-                style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
+                style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
               >
                 In progress
               </button>
               <button
                 onClick={() => void updateStatus(t.id, "RESOLVED")}
                 className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)]"
-                style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
+                style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
               >
                 Resolved
               </button>
               <button
                 onClick={() => void updateStatus(t.id, "CLOSED")}
                 className="cs-mono text-[10px] font-bold uppercase px-2 py-1 transition-colors hover:bg-[var(--cs-panel)]"
-                style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
+                style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
               >
                 Closed
               </button>
@@ -329,7 +329,7 @@ export function SupportTickets() {
 
       {selectedTicket && (
         <CsBox className="p-5">
-          <div className="flex items-center justify-between gap-2 pb-3" style={{ borderBottom: '2.5px solid var(--cs-ink)' }}>
+          <div className="flex items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--cs-line)' }}>
             <div className="min-w-0">
               <CsSlug>Conversation</CsSlug>
               <h3 className="cs-display mt-1 truncate" style={{ fontSize: 26, color: 'var(--cs-ink)' }}>
@@ -347,7 +347,7 @@ export function SupportTickets() {
                   className="px-3 py-2 text-xs"
                   style={{
                     maxWidth: '80%',
-                    border: m.isAdmin ? '1.5px solid var(--cs-brand)' : '1.5px solid var(--cs-line)',
+                    border: m.isAdmin ? '1.5px solid var(--cs-brand)' : '1px solid var(--cs-line)',
                     background: m.isAdmin ? 'var(--cs-panel)' : 'var(--cs-paper)',
                     color: 'var(--cs-ink)',
                   }}

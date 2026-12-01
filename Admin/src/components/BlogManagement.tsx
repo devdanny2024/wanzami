@@ -134,7 +134,7 @@ export function BlogManagement() {
               src={post.coverImageUrl}
               alt=""
               className="w-24 h-16 object-cover"
-              style={{ border: "1.5px solid var(--cs-ink)" }}
+              style={{ border: "1px solid var(--cs-line)" }}
             />
           ) : (
             <div
@@ -210,7 +210,7 @@ export function BlogManagement() {
               type="button"
               onClick={() => void openExisting(post)}
               className="p-1.5 transition-colors hover:bg-[var(--cs-panel)]"
-              style={{ border: "2px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+              style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
               aria-label={`Edit ${post.title}`}
               title="Edit"
             >
@@ -222,7 +222,7 @@ export function BlogManagement() {
                 target="_blank"
                 rel="noreferrer"
                 className="p-1.5 transition-colors hover:bg-[var(--cs-panel)]"
-                style={{ border: "2px solid var(--cs-ink)", color: "var(--cs-ink)" }}
+                style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                 aria-label={`View ${post.title} on the site`}
                 title="View on site"
               >
@@ -280,7 +280,7 @@ export function BlogManagement() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The press room"
+        title="Blog"
         chip={`${stats?.published ?? 0} live`}
         slug="Blog management · articles and announcements"
         actions={
@@ -320,7 +320,7 @@ export function BlogManagement() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="SEARCH POSTS BY TITLE, SLUG OR EXCERPT…"
             style={{
-              border: "2px solid var(--cs-ink)",
+              border: "1px solid var(--cs-line)",
               background: "var(--cs-paper)",
               color: "var(--cs-ink)",
               fontFamily: "var(--font-smono), monospace",
@@ -341,8 +341,8 @@ export function BlogManagement() {
                 fontSize: 10,
                 letterSpacing: "0.08em",
                 padding: "8px 12px",
-                border: "1.5px solid var(--cs-ink)",
-                background: filter === f.key ? "var(--cs-ink)" : "var(--cs-paper)",
+                border: "1px solid var(--cs-line)",
+                background: filter === f.key ? "var(--cs-inverse)" : "var(--cs-paper)",
                 color: filter === f.key ? "#fff" : "var(--cs-ink)",
               }}
             >

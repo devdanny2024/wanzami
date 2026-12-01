@@ -98,14 +98,13 @@ export default function CreatorSettingsPage() {
 
   return (
     <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: INK }}>
+      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: "var(--cr-line)" }}>
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo />
           <Link
             href="/creators/dashboard"
             className="inline-flex items-center gap-2 font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] hover:opacity-70"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
             Dashboard
           </Link>
         </div>
@@ -114,7 +113,7 @@ export default function CreatorSettingsPage() {
       <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
         <Slug>Account</Slug>
         <h1 className="font-heading mt-1 text-4xl uppercase tracking-wide">Settings</h1>
-        <p className="mt-3 text-sm" style={{ color: "#3c342a" }}>
+        <p className="mt-3 text-sm" style={{ color: "var(--cr-muted)" }}>
           Update the email or password you log in with, {profile?.name.split(" ")[0]}.
         </p>
 
@@ -160,7 +159,7 @@ export default function CreatorSettingsPage() {
             </div>
           </Card>
 
-          <div className="border-[2.5px] p-6" style={{ borderColor: INK, backgroundColor: INK }}>
+          <div className="border-[2.5px] p-6" style={{ borderColor: "var(--cr-line)", backgroundColor: "var(--cr-raised)" }}>
             <div className="flex items-center gap-2.5">
               <ShieldAlert className="h-4 w-4" style={{ color: "#f2a97a" }} />
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: "#f2a97a" }}>
@@ -181,7 +180,7 @@ export default function CreatorSettingsPage() {
               type="submit"
               disabled={submitting}
               className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold uppercase tracking-wider transition-transform hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
-              style={{ backgroundColor: INK, color: PAPER }}
+              style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
             >
               {submitting ? "Saving…" : "Save changes"}
             </button>

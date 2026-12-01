@@ -62,7 +62,7 @@ export default function PublicCreatorProfilePage() {
 
   return (
     <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
-      <header className="border-b-[3px]" style={{ borderColor: INK }}>
+      <header className="border-b-[3px]" style={{ borderColor: "var(--cr-line)" }}>
         <div className="mx-auto flex max-w-4xl items-center px-4 py-3 sm:px-6">
           <Link href="/" aria-label="Wanzami">
             <Logo />
@@ -83,12 +83,12 @@ export default function PublicCreatorProfilePage() {
               src={profile.avatarUrl}
               alt={profile.name}
               className="h-24 w-24 shrink-0 rounded-full object-cover border-[3px]"
-              style={{ borderColor: INK }}
+              style={{ borderColor: "var(--cr-line)" }}
             />
           ) : (
             <div
               className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-[3px] font-heading text-4xl"
-              style={{ borderColor: INK, backgroundColor: PANEL }}
+              style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}
             >
               {profile.name.charAt(0)}
             </div>
@@ -99,7 +99,7 @@ export default function PublicCreatorProfilePage() {
             </p>
             <h1 className="font-heading mt-1 text-4xl uppercase tracking-wide sm:text-5xl">{profile.name}</h1>
             {profile.bio && (
-              <p className="mt-3 max-w-xl text-sm leading-relaxed" style={{ color: "#3c342a" }}>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed" style={{ color: "var(--cr-muted)" }}>
                 {profile.bio}
               </p>
             )}
@@ -134,7 +134,7 @@ export default function PublicCreatorProfilePage() {
           </p>
 
           {profile.titles.length === 0 ? (
-            <div className="mt-4 flex flex-col items-center gap-3 border-[2px] border-dashed p-10 text-center" style={{ borderColor: "#d8cbac" }}>
+            <div className="mt-4 flex flex-col items-center gap-3 border-[2px] border-dashed p-10 text-center" style={{ borderColor: "var(--cr-line)" }}>
               <Film className="h-6 w-6" style={{ color: MUTED }} />
               <p className="text-sm" style={{ color: MUTED }}>Nothing published yet.</p>
             </div>
@@ -148,7 +148,7 @@ export default function PublicCreatorProfilePage() {
                   transition={{ duration: 0.3, delay: i * 0.05, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <Link href={`/title/${t.id}`} className="group block">
-                    <div className="border-2 overflow-hidden" style={{ borderColor: INK, backgroundColor: PANEL }}>
+                    <div className="border-2 overflow-hidden" style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}>
                       {t.posterUrl || t.thumbnailUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img

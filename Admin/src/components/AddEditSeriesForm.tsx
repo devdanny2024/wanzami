@@ -21,7 +21,7 @@ const GENRE_OPTIONS = [
 ];
 
 const fieldStyle: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -274,8 +274,8 @@ export function AddEditSeriesForm({
                   className="cs-mono text-xs font-bold uppercase"
                   style={{
                     padding: "5px 12px",
-                    border: "1.5px solid var(--cs-ink)",
-                    background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                    border: "1px solid var(--cs-line)",
+                    background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                     color: active ? "#fff" : "var(--cs-ink)",
                   }}
                 >
@@ -332,8 +332,8 @@ export function AddEditSeriesForm({
                   className="cs-mono text-xs font-bold uppercase"
                   style={{
                     padding: "5px 12px",
-                    border: "1.5px solid var(--cs-ink)",
-                    background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                    border: "1px solid var(--cs-line)",
+                    background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                     color: active ? "#fff" : "var(--cs-ink)",
                   }}
                 >
@@ -347,7 +347,7 @@ export function AddEditSeriesForm({
           className="flex items-center gap-3 cursor-pointer"
           style={{
             padding: "10px 14px",
-            border: "2px solid var(--cs-ink)",
+            border: "1px solid var(--cs-line)",
             background: isOriginal ? "var(--cs-brand)" : "var(--cs-paper)",
           }}
         >
@@ -450,7 +450,7 @@ export function AddEditSeriesForm({
       )}
       <div
         className="sticky bottom-0 flex justify-end gap-3 py-3 -mx-1 px-1"
-        style={{ borderTop: "2.5px solid var(--cs-ink)", background: "var(--cs-paper)" }}
+        style={{ borderTop: "1px solid var(--cs-line)", background: "var(--cs-paper)" }}
       >
         <CsButton variant="outline" onClick={onClose}>
           Cancel

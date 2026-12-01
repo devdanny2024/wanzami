@@ -54,7 +54,7 @@ export function TrendChart({ daily }: { daily: DailyPoint[] }) {
 
   if (!hasAnyData) {
     return (
-      <div className="flex h-[180px] items-center justify-center border-[1.5px] border-dashed" style={{ borderColor: "#d8cbac" }}>
+      <div className="flex h-[180px] items-center justify-center border-[1.5px] border-dashed" style={{ borderColor: "var(--cr-line)" }}>
         <p className="font-mono text-[11px]" style={{ color: MUTED }}>No buys in the last 30 days</p>
       </div>
     );
@@ -80,7 +80,7 @@ export function TrendChart({ daily }: { daily: DailyPoint[] }) {
             x2={WIDTH - PAD.right}
             y1={PAD.top + plotH * (1 - g)}
             y2={PAD.top + plotH * (1 - g)}
-            stroke="#d8cbac"
+            stroke="var(--cr-line)"
             strokeWidth={1}
           />
         ))}
@@ -89,12 +89,12 @@ export function TrendChart({ daily }: { daily: DailyPoint[] }) {
         <path d={linePath} fill="none" stroke={RUST} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
 
         {/* End marker: >=8px diameter, 2px surface ring so it reads over the line. */}
-        <circle cx={x(points.length - 1)} cy={y(points[points.length - 1].revenueNaira)} r={6} fill={RUST} stroke="#f7f1e3" strokeWidth={2} />
+        <circle cx={x(points.length - 1)} cy={y(points[points.length - 1].revenueNaira)} r={6} fill={RUST} stroke="var(--cr-panel)" strokeWidth={2} />
 
         {hoverIndex !== null && (
           <>
             <line x1={x(hoverIndex)} x2={x(hoverIndex)} y1={PAD.top} y2={PAD.top + plotH} stroke={INK} strokeWidth={1} opacity={0.3} />
-            <circle cx={x(hoverIndex)} cy={y(points[hoverIndex].revenueNaira)} r={5} fill={RUST} stroke="#f7f1e3" strokeWidth={2} />
+            <circle cx={x(hoverIndex)} cy={y(points[hoverIndex].revenueNaira)} r={5} fill={RUST} stroke="var(--cr-panel)" strokeWidth={2} />
           </>
         )}
       </svg>
@@ -104,8 +104,8 @@ export function TrendChart({ daily }: { daily: DailyPoint[] }) {
           className="pointer-events-none absolute top-0 -translate-x-1/2 border-[1.5px] px-2.5 py-1.5"
           style={{
             left: `${(x(hoverIndex!) / WIDTH) * 100}%`,
-            borderColor: INK,
-            backgroundColor: "#f2ead9",
+            borderColor: "var(--cr-line)",
+            backgroundColor: "var(--cr-bg)",
           }}
         >
           <p className="font-mono text-sm font-bold" style={{ color: INK }}>

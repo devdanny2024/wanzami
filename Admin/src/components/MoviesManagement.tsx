@@ -45,7 +45,7 @@ export type MovieTitle = {
 };
 
 const fieldStyle: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -190,7 +190,7 @@ export function MoviesManagement() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The reels"
+        title="Movies"
         chip={`${statusCounts.all} movies`}
         slug="Movie catalogue · features on the platform"
         actions={
@@ -240,8 +240,8 @@ export function MoviesManagement() {
               className="cs-mono text-xs font-bold uppercase transition-colors"
               style={{
                 padding: "7px 14px",
-                border: "1.5px solid var(--cs-ink)",
-                background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                border: "1px solid var(--cs-line)",
+                background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                 color: active ? "#fff" : "var(--cs-ink)",
                 letterSpacing: "0.06em",
               }}
@@ -264,7 +264,7 @@ export function MoviesManagement() {
             style={{ background: "var(--cs-paper)", maxHeight: "85vh", overflowY: "auto" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between pb-4" style={{ borderBottom: "2.5px solid var(--cs-ink)" }}>
+            <div className="flex items-start justify-between pb-4" style={{ borderBottom: "1px solid var(--cs-line)" }}>
               <div>
                 <CsSlug>Preview</CsSlug>
                 <h3 className="cs-display mt-1" style={{ fontSize: 28, color: "var(--cs-ink)" }}>
@@ -274,7 +274,7 @@ export function MoviesManagement() {
               <button
                 onClick={() => setPreviewMovie(null)}
                 className="cs-mono text-xs font-bold px-2 py-1"
-                style={{ border: "2px solid var(--cs-ink)" }}
+                style={{ border: "1px solid var(--cs-line)" }}
                 aria-label="Close"
               >
                 ✕
@@ -294,7 +294,7 @@ export function MoviesManagement() {
               )}
               {!previewLoading && !previewError && (
                 <div className="space-y-4">
-                  <div className="p-3" style={{ border: "1.5px solid var(--cs-line)", background: "var(--cs-panel)" }}>
+                  <div className="p-3" style={{ border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}>
                     <CsSlug className="mb-2">Renditions</CsSlug>
                     {previewAssets && previewAssets.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export function MoviesManagement() {
                   {previewAssets && previewAssets.some((a) => a.url) ? (
                     <video
                       className="w-full"
-                      style={{ border: "1.5px solid var(--cs-line)" }}
+                      style={{ border: "1px solid var(--cs-line)" }}
                       controls
                       src={previewAssets.find((a) => a.url)?.url}
                     />
@@ -398,7 +398,7 @@ export function MoviesManagement() {
                 </div>
                 <div
                   className="px-3 pt-2.5"
-                  style={{ borderTop: "1.5px solid var(--cs-line)" }}
+                  style={{ borderTop: "1px solid var(--cs-line)" }}
                 >
                   <p className="cs-mono text-xs font-bold uppercase truncate" style={{ color: "var(--cs-ink)", letterSpacing: "0.04em" }}>
                     {movie.name}
@@ -409,7 +409,7 @@ export function MoviesManagement() {
                     <button
                       onClick={edit}
                       className="cs-mono text-[10px] font-bold uppercase px-2 py-1 inline-flex items-center gap-1 transition-colors hover:bg-[var(--cs-panel)]"
-                      style={{ border: "1.5px solid var(--cs-ink)", color: "var(--cs-ink)", letterSpacing: "0.06em" }}
+                      style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", letterSpacing: "0.06em" }}
                     >
                       <Edit className="w-3.5 h-3.5" />
                       Edit
@@ -418,7 +418,7 @@ export function MoviesManagement() {
                       <button
                         onClick={publish}
                         className="cs-mono text-[10px] font-bold uppercase px-2 py-1 inline-flex items-center gap-1"
-                        style={{ background: "var(--cs-ink)", color: "#fff", letterSpacing: "0.06em" }}
+                        style={{ background: "var(--cs-inverse)", color: "#fff", letterSpacing: "0.06em" }}
                       >
                         <Rocket className="w-3.5 h-3.5" />
                         Publish
@@ -430,7 +430,7 @@ export function MoviesManagement() {
                       onClick={copyLink}
                       title="Copy shareable link"
                       className="transition-colors hover:bg-[var(--cs-panel)]"
-                      style={{ border: "1.5px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
+                      style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
                     >
                       <Link2 className="w-4 h-4" />
                     </button>
@@ -438,7 +438,7 @@ export function MoviesManagement() {
                       onClick={() => openPreview(movie)}
                       title="Preview"
                       className="transition-colors hover:bg-[var(--cs-panel)]"
-                      style={{ border: "1.5px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
+                      style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)", padding: 6 }}
                     >
                       <Eye className="w-4 h-4" />
                     </button>
@@ -446,7 +446,7 @@ export function MoviesManagement() {
                       onClick={toggleArchive}
                       title={movie.archived ? "Unarchive" : "Archive"}
                       className="cs-mono text-[10px] font-bold uppercase px-2 py-1.5 transition-colors hover:bg-[var(--cs-panel)]"
-                      style={{ border: "1.5px solid var(--cs-line)", color: "var(--cs-ink)" }}
+                      style={{ border: "1px solid var(--cs-line)", color: "var(--cs-ink)" }}
                     >
                       {movie.archived ? "Unarchive" : "Archive"}
                     </button>
@@ -733,8 +733,8 @@ function AddEditMovieForm({
                 style={{
                   width: 28,
                   height: 28,
-                  border: "1.5px solid var(--cs-ink)",
-                  background: i < step ? "var(--cs-ink)" : i === step ? "var(--cs-rust)" : "var(--cs-paper)",
+                  border: "1px solid var(--cs-line)",
+                  background: i < step ? "var(--cs-inverse)" : i === step ? "var(--cs-rust)" : "var(--cs-paper)",
                   color: i < step || i === step ? "#fff" : "var(--cs-muted)",
                   borderColor: i === step ? "var(--cs-rust)" : "var(--cs-ink)",
                 }}
@@ -867,8 +867,8 @@ function AddEditMovieForm({
                       className="cs-mono text-xs font-bold uppercase"
                       style={{
                         padding: "5px 12px",
-                        border: "1.5px solid var(--cs-ink)",
-                        background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                        border: "1px solid var(--cs-line)",
+                        background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                         color: active ? "#fff" : "var(--cs-ink)",
                       }}
                     >
@@ -883,7 +883,7 @@ function AddEditMovieForm({
               className="flex items-center gap-3 cursor-pointer"
               style={{
                 padding: "10px 14px",
-                border: "2px solid var(--cs-ink)",
+                border: "1px solid var(--cs-line)",
                 background: isOriginal ? "var(--cs-brand)" : "var(--cs-paper)",
               }}
             >
@@ -915,8 +915,8 @@ function AddEditMovieForm({
                       className="cs-mono text-xs font-bold uppercase"
                       style={{
                         padding: "5px 12px",
-                        border: "1.5px solid var(--cs-ink)",
-                        background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                        border: "1px solid var(--cs-line)",
+                        background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                         color: active ? "#fff" : "var(--cs-ink)",
                       }}
                     >
@@ -956,7 +956,7 @@ function AddEditMovieForm({
             </div>
           </div>
 
-          <div className="pt-4 mt-4" style={{ borderTop: "1.5px solid var(--cs-line)" }}>
+          <div className="pt-4 mt-4" style={{ borderTop: "1px solid var(--cs-line)" }}>
             <h3 className="cs-display mb-4" style={{ fontSize: 20, color: "var(--cs-ink)" }}>
               PPV Settings
             </h3>
@@ -1143,7 +1143,7 @@ function AddEditMovieForm({
 
       <div
         className="sticky bottom-0 flex items-center justify-between gap-3 py-3"
-        style={{ borderTop: "2.5px solid var(--cs-ink)", background: "var(--cs-paper)" }}
+        style={{ borderTop: "1px solid var(--cs-line)", background: "var(--cs-paper)" }}
       >
         <CsButton variant="outline" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
           <span className="inline-flex items-center gap-1">

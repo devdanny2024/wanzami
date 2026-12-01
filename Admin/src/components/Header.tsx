@@ -1,76 +1,10 @@
-import { Bell, Search, Power } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Search, Menu, ChevronDown, LogOut, X } from 'lucide-react';
 import { findNav } from '../lib/nav';
-
-interface HeaderProps {
-  currentPage: string;
-  onOpenSearch: () => void;
-  onLogout?: () => void;
-}
-
-export function Header({ currentPage, onOpenSearch, onLogout }: HeaderProps) {
-  const match = findNav(currentPage);
-
-  return (
-    <header
-      className="h-14 px-6 flex items-center justify-between"
-      style={{ background: 'var(--cs-paper)', borderBottom: '3px solid var(--cs-ink)' }}
-    >
-      {/* Breadcrumb as a scene slug */}
-      <nav aria-label="Breadcrumb" className="cs-mono flex items-center gap-2 min-w-0 text-xs font-bold uppercase">
-        {match ? (
-          <>
-            <span style={{ color: 'var(--cs-muted)', letterSpacing: '0.09em' }} className="truncate">
-              {match.group.label}
-            </span>
-            <span style={{ color: 'var(--cs-muted)' }}>/</span>
-            <span style={{ color: 'var(--cs-ink)', letterSpacing: '0.09em' }} className="truncate">
-              {match.item.label}
-            </span>
-          </>
-        ) : (
-          <span style={{ color: 'var(--cs-ink)' }}>Wanzami</span>
-        )}
-      </nav>
-
-      {/* Right side */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onOpenSearch}
-          className="cs-mono flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold uppercase transition-colors hover:bg-[var(--cs-panel)]"
-          style={{ border: '2px solid var(--cs-ink)', color: 'var(--cs-muted)', letterSpacing: '0.08em' }}
-          aria-label="Search and jump to screen"
-        >
-          <Search className="w-3.5 h-3.5" style={{ color: 'var(--cs-ink)' }} />
-          <span className="hidden sm:inline">Search the index…</span>
-          <kbd
-            className="hidden sm:inline-flex items-center px-1.5 text-[9px] font-bold"
-            style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-muted)' }}
-          >
-            ⌘K
-          </kbd>
-        </button>
-        <button
-          className="relative p-2 transition-colors hover:bg-[var(--cs-panel)]"
-          style={{ border: '2px solid var(--cs-ink)' }}
-          aria-label="Notifications"
-        >
-          <Bell className="w-4 h-4" style={{ color: 'var(--cs-ink)' }} />
-          <span
-            className="absolute -top-1.5 -right-1.5 w-3 h-3"
-            style={{ background: 'var(--cs-brand)', border: '1.5px solid var(--cs-ink)' }}
-          ></span>
-        </button>
-        {onLogout && (
-          <button
-            onClick={onLogout}
-            className="p-2 transition-colors hover:bg-[var(--cs-panel)]"
-            style={{ border: '2px solid var(--cs-rust)' }}
-            aria-label="Logout"
-          >
-            <Power className="w-4 h-4" style={{ color: 'var(--cs-rust)' }} />
-          </button>
-        )}
-      </div>
-    </header>
-  );
+import { adminRoleLabel, type AdminIdentity } from './Sidebar';
+export function Header({currentPage,onOpenSearch,onLogout,onOpenNavigation,navigationOpen,user}:{currentPage:string;onOpenSearch:()=>void;onLogout?:()=>void;onOpenNavigation:()=>void;navigationOpen:boolean;user?:AdminIdentity|null}){
+ const match=findNav(currentPage);const [account,setAccount]=useState(false);const control=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{const outside=(event:PointerEvent)=>{if(!control.current?.contains(event.target as Node))setAccount(false);};const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'&&account){setAccount(false);trigger.current?.focus();}};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};},[account]);
+ useEffect(()=>setAccount(false),[currentPage]);
+ return <header className="admin-header"><div className="admin-header-start"><button id="admin-menu-trigger" className="admin-menu-trigger admin-icon-button" onClick={onOpenNavigation} aria-label={navigationOpen?'Close navigation':'Open navigation'} aria-expanded={navigationOpen} aria-controls="admin-navigation">{navigationOpen?<X size={21}/>:<Menu size={21}/>}</button><nav className="admin-breadcrumb" aria-label="Breadcrumb"><span>{match?.group.label||'Workspace'}</span><span aria-hidden="true">/</span><strong>{match?.item.label||'Wanzami'}</strong></nav></div><div className="admin-header-actions"><button className="admin-search-trigger" onClick={onOpenSearch} aria-label="Search and jump to screen"><Search size={17} strokeWidth={1.7}/><span>Search workspace</span><kbd>⌘ K</kbd></button><a className="admin-website-link" href="https://www.wanzami.tv" target="_blank" rel="noreferrer">View website</a><div className="admin-account-control" ref={control}><button ref={trigger} className="admin-account-trigger" aria-label={account?'Close account menu':'Open account menu'} aria-controls="admin-account-menu" aria-expanded={account} onClick={()=>setAccount(!account)}><span className="admin-avatar">{(user?.name||user?.email||'W').trim().charAt(0).toUpperCase()}</span><ChevronDown size={13}/></button>{account&&<div className="admin-account-menu" id="admin-account-menu"><strong>{user?.name||'Your account'}</strong><p>{user?.email||adminRoleLabel(user?.role)}</p><span className="cs-badge">{adminRoleLabel(user?.role)}</span>{onLogout&&<button onClick={onLogout}><LogOut size={16}/>Sign out</button>}</div>}</div></div></header>;
 }

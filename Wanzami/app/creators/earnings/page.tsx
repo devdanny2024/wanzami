@@ -42,11 +42,10 @@ export default function CreatorEarningsPage() {
 
   return (
     <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: INK }}>
+      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: "var(--cr-line)" }}>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo />
           <Link href="/creators/dashboard" className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em]">
-            <ArrowLeft className="h-3.5 w-3.5" />
             Dashboard
           </Link>
         </div>
@@ -59,17 +58,17 @@ export default function CreatorEarningsPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="border-[2.5px] p-5" style={{ borderColor: INK, backgroundColor: PANEL }}>
+          <div className="border-[2.5px] p-5" style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}>
             <Slug>Total earned</Slug>
             <p className="font-heading mt-1.5 text-4xl tracking-wide">₦{earnings.totalEarnedNaira.toLocaleString()}</p>
           </div>
-          <div className="border-[2.5px] p-5" style={{ borderColor: INK, backgroundColor: PANEL }}>
+          <div className="border-[2.5px] p-5" style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}>
             <Slug>Paid out</Slug>
             <p className="font-heading mt-1.5 text-4xl tracking-wide">₦{earnings.totalPaidNaira.toLocaleString()}</p>
           </div>
-          <div className="border-[2.5px] p-5" style={{ borderColor: INK, backgroundColor: INK }}>
+          <div className="border-[2.5px] p-5" style={{ borderColor: "var(--cr-line)", backgroundColor: "var(--cr-raised)" }}>
             <Slug tone="rust">Balance</Slug>
-            <p className="font-heading mt-1.5 text-4xl tracking-wide" style={{ color: PAPER }}>
+            <p className="font-heading mt-1.5 text-4xl tracking-wide" style={{ color: "var(--cr-text)" }}>
               ₦{earnings.balanceNaira.toLocaleString()}
             </p>
           </div>
@@ -82,7 +81,7 @@ export default function CreatorEarningsPage() {
               <p className="text-sm" style={{ color: MUTED }}>Nothing live yet.</p>
             ) : (
               earnings.byTitle.map((t) => (
-                <div key={t.submissionId} className="flex items-center justify-between py-2.5" style={{ borderBottom: "1px solid #d8cbac" }}>
+                <div key={t.submissionId} className="flex items-center justify-between py-2.5" style={{ borderBottom: "1px solid var(--cr-line)" }}>
                   <span className="inline-flex items-center gap-2 text-sm font-medium">
                     <Coins className="h-3.5 w-3.5" style={{ color: RUST }} />
                     {t.title}
@@ -104,7 +103,7 @@ export default function CreatorEarningsPage() {
               <p className="text-sm" style={{ color: MUTED }}>No payouts logged yet.</p>
             ) : (
               earnings.payouts.map((p) => (
-                <div key={p.id} className="flex items-start justify-between gap-4 py-2.5" style={{ borderBottom: "1px solid #d8cbac" }}>
+                <div key={p.id} className="flex items-start justify-between gap-4 py-2.5" style={{ borderBottom: "1px solid var(--cr-line)" }}>
                   <div>
                     <p className="font-mono text-sm font-bold">₦{p.amountNaira.toLocaleString()}</p>
                     {p.note && <p className="text-sm" style={{ color: MUTED }}>{p.note}</p>}

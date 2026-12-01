@@ -4,7 +4,7 @@ import { TeamManagement } from './TeamManagement';
 import { CsBox, CsButton, CsPageHeader, CsSlug, CsTag } from './cs/kit';
 
 const inputStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -44,7 +44,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div style={{ borderBottom: '1.5px solid var(--cs-line)' }}>
+    <div style={{ borderBottom: '1px solid var(--cs-line)' }}>
       <button
         onClick={() => onToggle(id)}
         className="w-full flex items-center justify-between py-4"
@@ -74,7 +74,7 @@ export function Settings() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The production book"
+        title="Settings"
         slug="Admin settings · configure platform settings and preferences"
       />
 
@@ -86,7 +86,7 @@ export function Settings() {
             <div className="flex items-center gap-4">
               <div
                 className="flex items-center justify-center"
-                style={{ width: 64, height: 64, background: 'var(--cs-brand)', border: '2px solid var(--cs-ink)' }}
+                style={{ width: 64, height: 64, background: 'var(--cs-brand)', border: '1px solid var(--cs-line)' }}
               >
                 <span className="cs-display" style={{ fontSize: 28, color: 'var(--cs-ink)' }}>W</span>
               </div>
@@ -102,7 +102,7 @@ export function Settings() {
           <div>
             <FieldLabel>Primary brand color</FieldLabel>
             <div className="flex items-center gap-4">
-              <input type="color" defaultValue="#fd7e14" style={{ width: 60, height: 40, border: '2px solid var(--cs-ink)' }} />
+              <input type="color" defaultValue="#fd7e14" style={{ width: 60, height: 40, border: '1px solid var(--cs-line)' }} />
               <input type="text" defaultValue="#fd7e14" style={inputStyle} />
             </div>
           </div>
@@ -129,14 +129,14 @@ export function Settings() {
         <Section id="payment" title="Payment configuration" open={openSection === 'payment'} onToggle={toggle}>
           <div>
             <FieldLabel>Payment provider</FieldLabel>
-            <div className="p-3" style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-ink)' }}>
+            <div className="p-3" style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-ink)' }}>
               Flutterwave (Global)
             </div>
           </div>
 
           <div>
             <FieldLabel>Currency</FieldLabel>
-            <div className="p-3" style={{ border: '1.5px solid var(--cs-line)', color: 'var(--cs-muted)' }}>
+            <div className="p-3" style={{ border: '1px solid var(--cs-line)', color: 'var(--cs-muted)' }}>
               Auto (based on viewer country)
             </div>
           </div>
@@ -151,7 +151,7 @@ export function Settings() {
             <input type="password" placeholder="sk_live_xxxxxxxxxxxxx" style={inputStyle} />
           </div>
 
-          <div className="p-4" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="p-4" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>
               <strong style={{ color: 'var(--cs-rust)' }}>Note:</strong> PPV pricing is converted automatically based on viewer location and processed via Flutterwave.
             </p>
@@ -177,7 +177,7 @@ export function Settings() {
             </select>
           </div>
 
-          <div className="flex items-center justify-between p-4" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="flex items-center justify-between p-4" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div>
               <FieldLabel>Enable download</FieldLabel>
               <p className="text-sm mt-1" style={{ color: 'var(--cs-muted)' }}>Allow users to download content</p>
@@ -185,7 +185,7 @@ export function Settings() {
             <input type="checkbox" style={{ width: 18, height: 18 }} />
           </div>
 
-          <div className="flex items-center justify-between p-4" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="flex items-center justify-between p-4" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div>
               <FieldLabel>Autoplay next episode</FieldLabel>
               <p className="text-sm mt-1" style={{ color: 'var(--cs-muted)' }}>Automatically play next episode</p>
@@ -208,7 +208,7 @@ export function Settings() {
 
         {/* Content Rules */}
         <Section id="content" title="Content rules" open={openSection === 'content'} onToggle={toggle}>
-          <div className="flex items-center justify-between p-4" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="flex items-center justify-between p-4" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div>
               <FieldLabel>Age verification required</FieldLabel>
               <p className="text-sm mt-1" style={{ color: 'var(--cs-muted)' }}>Require age verification for 18+ content</p>
@@ -216,7 +216,7 @@ export function Settings() {
             <input type="checkbox" defaultChecked style={{ width: 18, height: 18 }} />
           </div>
 
-          <div className="flex items-center justify-between p-4" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="flex items-center justify-between p-4" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div>
               <FieldLabel>Content warnings</FieldLabel>
               <p className="text-sm mt-1" style={{ color: 'var(--cs-muted)' }}>Display content warnings before playback</p>
@@ -298,7 +298,7 @@ export function Settings() {
 
         {/* System Logs */}
         <Section id="logs" title="System logs" open={openSection === 'logs'} onToggle={toggle}>
-          <div className="p-3" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="p-3" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div className="flex items-center justify-between mb-1">
               <span className="cs-mono text-xs" style={{ color: 'var(--cs-muted)' }}>2024-11-23 14:32:15</span>
               <CsTag label="Success" tone="good" />
@@ -306,7 +306,7 @@ export function Settings() {
             <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>Admin user logged in from 192.168.1.1</p>
           </div>
 
-          <div className="p-3" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="p-3" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div className="flex items-center justify-between mb-1">
               <span className="cs-mono text-xs" style={{ color: 'var(--cs-muted)' }}>2024-11-23 13:15:42</span>
               <CsTag label="Info" tone="neutral" />
@@ -314,7 +314,7 @@ export function Settings() {
             <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>New movie "The King's Legacy" published</p>
           </div>
 
-          <div className="p-3" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="p-3" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div className="flex items-center justify-between mb-1">
               <span className="cs-mono text-xs" style={{ color: 'var(--cs-muted)' }}>2024-11-23 12:45:20</span>
               <CsTag label="Warning" tone="pending" />
@@ -322,7 +322,7 @@ export function Settings() {
             <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>Payment gateway response time exceeded threshold</p>
           </div>
 
-          <div className="p-3" style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
+          <div className="p-3" style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}>
             <div className="flex items-center justify-between mb-1">
               <span className="cs-mono text-xs" style={{ color: 'var(--cs-muted)' }}>2024-11-23 11:22:08</span>
               <CsTag label="Error" tone="bad" />

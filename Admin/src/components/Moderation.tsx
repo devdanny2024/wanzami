@@ -110,7 +110,7 @@ function ToggleRow({
   return (
     <div
       className="flex items-center justify-between p-4"
-      style={{ border: '1.5px solid var(--cs-line)', background: 'var(--cs-panel)' }}
+      style={{ border: '1px solid var(--cs-line)', background: 'var(--cs-panel)' }}
     >
       <div>
         <p className="cs-mono text-xs font-bold uppercase" style={{ color: 'var(--cs-ink)' }}>{label}</p>
@@ -125,7 +125,7 @@ function ToggleRow({
         style={{
           width: 40,
           height: 22,
-          border: '2px solid var(--cs-ink)',
+          border: '1px solid var(--cs-line)',
           background: checked ? 'var(--cs-brand)' : 'var(--cs-paper)',
           position: 'relative',
           flexShrink: 0,
@@ -139,7 +139,7 @@ function ToggleRow({
             left: checked ? 20 : 1,
             width: 16,
             height: 16,
-            background: 'var(--cs-ink)',
+            background: 'var(--cs-inverse)',
           }}
         />
       </button>
@@ -153,7 +153,7 @@ export function Moderation() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The review desk"
+        title="Moderation"
         chip="Moderation"
         slug="Comments, reviews, and reports"
       />
@@ -168,7 +168,7 @@ export function Moderation() {
 
       {/* Content Tabs */}
       <CsBox className="p-5">
-        <div className="flex flex-wrap gap-2 pb-4" style={{ borderBottom: '2.5px solid var(--cs-ink)' }}>
+        <div className="flex flex-wrap gap-2 pb-4" style={{ borderBottom: '1px solid var(--cs-line)' }}>
           {TABS.map((tab) => (
             <button
               key={tab.key}
@@ -178,8 +178,8 @@ export function Moderation() {
                 fontSize: 11,
                 letterSpacing: '0.07em',
                 padding: '8px 14px',
-                border: '2px solid var(--cs-ink)',
-                background: activeTab === tab.key ? 'var(--cs-ink)' : 'var(--cs-paper)',
+                border: '1px solid var(--cs-line)',
+                background: activeTab === tab.key ? 'var(--cs-inverse)' : 'var(--cs-paper)',
                 color: activeTab === tab.key ? '#fff' : 'var(--cs-ink)',
               }}
             >
@@ -191,7 +191,7 @@ export function Moderation() {
         {activeTab === 'comments' && (
           <div className="space-y-4 mt-4">
             {flaggedComments.map((comment) => (
-              <div key={comment.id} className="p-4" style={{ border: '1.5px solid var(--cs-line)' }}>
+              <div key={comment.id} className="p-4" style={{ border: '1px solid var(--cs-line)' }}>
                 <div className="flex items-start justify-between mb-3 gap-2">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -203,7 +203,7 @@ export function Moderation() {
                   <CsTag label={comment.reason} tone="bad" />
                 </div>
 
-                <div className="mb-3 p-3" style={{ background: 'var(--cs-panel)', border: '1.5px solid var(--cs-line)' }}>
+                <div className="mb-3 p-3" style={{ background: 'var(--cs-panel)', border: '1px solid var(--cs-line)' }}>
                   <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>{comment.comment}</p>
                 </div>
 
@@ -232,7 +232,7 @@ export function Moderation() {
         {activeTab === 'reviews' && (
           <div className="space-y-4 mt-4">
             {reviews.map((review) => (
-              <div key={review.id} className="p-4" style={{ border: '1.5px solid var(--cs-line)' }}>
+              <div key={review.id} className="p-4" style={{ border: '1px solid var(--cs-line)' }}>
                 <div className="flex items-start justify-between mb-3 gap-2">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -254,7 +254,7 @@ export function Moderation() {
                   <CsTag label={review.status} tone={review.status === 'Approved' ? 'good' : 'pending'} />
                 </div>
 
-                <div className="mb-3 p-3" style={{ background: 'var(--cs-panel)', border: '1.5px solid var(--cs-line)' }}>
+                <div className="mb-3 p-3" style={{ background: 'var(--cs-panel)', border: '1px solid var(--cs-line)' }}>
                   <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>{review.review}</p>
                 </div>
 
@@ -282,7 +282,7 @@ export function Moderation() {
         {activeTab === 'activity' && (
           <div className="space-y-4 mt-4">
             {suspiciousActivity.map((activity) => (
-              <div key={activity.id} className="p-4" style={{ border: '1.5px solid var(--cs-line)' }}>
+              <div key={activity.id} className="p-4" style={{ border: '1px solid var(--cs-line)' }}>
                 <div className="flex items-start justify-between mb-3 gap-2">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -293,7 +293,7 @@ export function Moderation() {
                   </div>
                 </div>
 
-                <div className="mb-3 p-3" style={{ background: 'var(--cs-panel)', border: '1.5px solid var(--cs-line)' }}>
+                <div className="mb-3 p-3" style={{ background: 'var(--cs-panel)', border: '1px solid var(--cs-line)' }}>
                   <p className="text-sm" style={{ color: 'var(--cs-ink)' }}>{activity.activity}</p>
                 </div>
 

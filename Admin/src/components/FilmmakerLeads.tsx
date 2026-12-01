@@ -195,8 +195,8 @@ export function FilmmakerLeads() {
         fontSize: 11,
         padding: "6px 12px",
         letterSpacing: "0.06em",
-        border: "2px solid var(--cs-ink)",
-        background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+        border: "1px solid var(--cs-line)",
+        background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
         color: active ? "#fff" : "var(--cs-ink)",
       }}
     >
@@ -277,7 +277,7 @@ export function FilmmakerLeads() {
               style={{
                 fontSize: 11,
                 padding: "6px 10px",
-                border: "2px solid var(--cs-ink)",
+                border: "1px solid var(--cs-line)",
                 background: "var(--cs-paper)",
                 color: "var(--cs-ink)",
               }}
@@ -306,7 +306,7 @@ export function FilmmakerLeads() {
               style={{
                 fontSize: 12,
                 padding: "7px 10px",
-                border: "2px solid var(--cs-ink)",
+                border: "1px solid var(--cs-line)",
                 background: "var(--cs-paper)",
                 color: "var(--cs-ink)",
                 minWidth: 200,

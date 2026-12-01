@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AdminLogin } from './components/AdminLogin';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -48,6 +48,14 @@ function AppContent() {
   } | null>(null);
   const [currentPage, setCurrentPage] = useState('dashboard');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const closeNavigation = useCallback(() => setNavigationOpen(false), []);
+  useEffect(() => {
+    const query = matchMedia('(max-width: 900px)');
+    const sync = () => { const main = document.getElementById('admin-main'); if (main) main.inert = navigationOpen && query.matches; };
+    sync(); query.addEventListener('change', sync);
+    return () => { query.removeEventListener('change', sync); const main = document.getElementById('admin-main'); if (main) main.inert = false; };
+  }, [navigationOpen]);
   const { tasks, serverJobs, removeTask, clearTasks, retryTask, retryServerJob } = useUploadQueue();
 
   // Lightweight deep-linking: keep the active screen in the URL hash so screens
@@ -163,7 +171,7 @@ function AppContent() {
   if (checkingSession) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--cs-paper)' }}>
-        <p className="cs-slug">Rolling… checking session</p>
+        <p className="cs-label">Checking your session…</p>
       </div>
     );
   }
@@ -228,11 +236,12 @@ function AppContent() {
   };
 
   return (
-    <div className="flex h-screen" style={{ background: 'var(--cs-paper)' }}>
-      <Sidebar currentPage={currentPage} onNavigate={navigate} user={currentUser} />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header currentPage={currentPage} onOpenSearch={() => setPaletteOpen(true)} onLogout={handleLogout} />
-        <main className="flex-1 overflow-y-auto p-8" style={{ background: 'var(--cs-paper)' }}>
+    <div className="admin-shell">
+      <a className="admin-skip-link" href="#admin-main">Skip to content</a>
+      <Sidebar currentPage={currentPage} onNavigate={navigate} user={currentUser} open={navigationOpen} onClose={closeNavigation} />
+      <div className="admin-content">
+        <Header currentPage={currentPage} onOpenSearch={() => setPaletteOpen(true)} onLogout={handleLogout} onOpenNavigation={() => setNavigationOpen(value => !value)} navigationOpen={navigationOpen} user={currentUser} />
+        <main id="admin-main" className="admin-main" tabIndex={-1}>
           {renderPage()}
         </main>
       </div>

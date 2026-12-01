@@ -50,10 +50,10 @@ function DoorRow({ kind, o, n, art }: { kind: "language" | "genre" | "collection
             src={src}
             alt=""
             loading="lazy"
-            style={{ width: 72, height: 40, objectFit: "cover", border: "1.5px solid var(--cs-ink)", background: "var(--cs-ink)" }}
+            style={{ width: 72, height: 40, objectFit: "cover", border: "1px solid var(--cs-line)", background: "var(--cs-inverse)" }}
           />
         ) : (
-          <div style={{ width: 72, height: 40, border: "1.5px solid var(--cs-ink)", background: "var(--cs-panel)" }} />
+          <div style={{ width: 72, height: 40, border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }} />
         )}
         <div className="min-w-0">
           <p className="truncate text-sm" style={{ color: "var(--cs-ink)" }}>{o.label}</p>
@@ -69,7 +69,7 @@ function DoorRow({ kind, o, n, art }: { kind: "language" | "genre" | "collection
           style={{
             padding: "2px 8px",
             border: "1.5px solid " + (n > 0 ? "var(--cs-ink)" : "var(--cs-muted)"),
-            background: n > 0 ? "var(--cs-ink)" : "transparent",
+            background: n > 0 ? "var(--cs-inverse)" : "transparent",
             color: n > 0 ? "#fff" : "var(--cs-muted)",
           }}
         >
@@ -352,7 +352,7 @@ export function DiscoverCoverage() {
           </div>
         </div>
         {loading ? (
-          <CsSlug>Loading the slate...</CsSlug>
+          <CsSlug>Loading catalogue…</CsSlug>
         ) : shown.length ? (
           <ul>
             {shown.map((t) => (

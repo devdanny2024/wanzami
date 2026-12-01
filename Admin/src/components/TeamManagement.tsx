@@ -40,7 +40,7 @@ type Member = {
 };
 
 const fieldStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -50,7 +50,7 @@ const fieldStyle: React.CSSProperties = {
 };
 
 const selectStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
@@ -207,7 +207,7 @@ export function TeamManagement() {
   return (
     <div className="space-y-8">
       <CsPageHeader
-        title="The crew roster"
+        title="Team"
         chip={loadingList ? '···' : `${members.length} members`}
         slug="Team & permissions · only super admins can change roles"
         actions={<CsButton variant="rust" onClick={() => setShowInviteModal(true)}>Add member</CsButton>}
@@ -226,7 +226,7 @@ export function TeamManagement() {
                 <div
                   key={inv.id}
                   className="flex items-center justify-between p-3"
-                  style={{ border: '1.5px solid var(--cs-line)' }}
+                  style={{ border: '1px solid var(--cs-line)' }}
                 >
                   <div>
                     <p className="cs-mono text-sm font-bold" style={{ color: 'var(--cs-ink)' }}>{inv.email}</p>
@@ -258,7 +258,7 @@ export function TeamManagement() {
                 <div
                   key={m.id}
                   className="flex items-center justify-between p-3 gap-3"
-                  style={{ border: '1.5px solid var(--cs-line)' }}
+                  style={{ border: '1px solid var(--cs-line)' }}
                 >
                   <div>
                     <p className="cs-mono text-sm font-bold" style={{ color: 'var(--cs-ink)' }}>{m.name || m.email}</p>
@@ -300,7 +300,7 @@ export function TeamManagement() {
             style={{ background: 'var(--cs-paper)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '2.5px solid var(--cs-ink)' }}>
+            <div className="flex items-center justify-between pb-4" style={{ borderBottom: '1px solid var(--cs-line)' }}>
               <div>
                 <CsSlug>New call sheet entry</CsSlug>
                 <h2 className="cs-display mt-1" style={{ fontSize: 28, color: 'var(--cs-ink)' }}>
@@ -310,7 +310,7 @@ export function TeamManagement() {
               <button
                 onClick={() => setShowInviteModal(false)}
                 className="cs-mono text-xs font-bold px-2 py-1"
-                style={{ border: '2px solid var(--cs-ink)' }}
+                style={{ border: '1px solid var(--cs-line)' }}
                 aria-label="Close"
               >
                 ✕

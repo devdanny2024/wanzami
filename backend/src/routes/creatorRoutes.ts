@@ -36,6 +36,8 @@ import {
   getPublicCreatorForTitle,
   listSubmissionsForReview,
   approveSubmission,
+  getSubmissionReviewDocument,
+  getSubmissionReviewAsset,
   rejectSubmission,
   markSubmissionInReview,
   listCreatorPayoutsAdmin,
@@ -94,9 +96,12 @@ router.delete("/creators/submissions/:id/documents/:docId", requireCreatorAuth, 
 
 // Admin: submission review queue — the only approval gate.
 router.get("/admin/creators/submissions", requireAuth, requireAdmin, canManageCreators, listSubmissionsForReview);
-router.post("/admin/creators/submissions/:id/approve", requireAuth, requireAdmin, canManageCreators, approveSubmission);
+router.post("/admin/creators/submissions/:id/approve", requireAuth, requireAdmin, canManageCreators, requirePermission(Permission.MOVIES_MANAGE), approveSubmission);
 router.post("/admin/creators/submissions/:id/reject", requireAuth, requireAdmin, canManageCreators, rejectSubmission);
 router.post("/admin/creators/submissions/:id/in-review", requireAuth, requireAdmin, canManageCreators, markSubmissionInReview);
+
+router.get("/admin/creators/submissions/:id/documents/:docId", requireAuth, requireAdmin, canManageCreators, getSubmissionReviewDocument);
+router.get("/admin/creators/submissions/:id/asset", requireAuth, requireAdmin, canManageCreators, getSubmissionReviewAsset);
 
 // Admin: manual payout logging (statement view, no real transfer wired yet).
 router.get("/admin/creators/:creatorId/payouts", requireAuth, requireAdmin, canManageCreators, listCreatorPayoutsAdmin);

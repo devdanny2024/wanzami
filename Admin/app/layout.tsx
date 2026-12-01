@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, Space_Mono } from "next/font/google";
+import { Inter, Bebas_Neue, Space_Mono } from "next/font/google";
 import "./globals.css";
+import "./cinema-admin.css";
 import { Toaster } from "@/components/ui/toaster";
 
 const bebas = Bebas_Neue({
@@ -8,6 +9,7 @@ const bebas = Bebas_Neue({
   subsets: ["latin"],
   variable: "--font-bebas",
 });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const spaceMono = Space_Mono({
   weight: ["400", "700"],
@@ -17,7 +19,7 @@ const spaceMono = Space_Mono({
 
 export const metadata: Metadata = {
   title: "Wanzami Admin",
-  description: "Wanzami production office",
+  description: "The Wanzami team workspace",
 };
 
 export default function RootLayout({
@@ -26,8 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={`${bebas.variable} ${spaceMono.variable} bg-white text-[#161310]`}>
+    <html lang="en" className="dark">
+      <body className={`cinema-admin ${inter.className} ${inter.variable} ${bebas.variable} ${spaceMono.variable}`}>
         {children}
         <Toaster position="top-right" />
       </body>

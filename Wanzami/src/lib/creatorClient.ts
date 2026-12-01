@@ -10,7 +10,7 @@
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ??
   process.env.AUTH_SERVICE_URL ??
-  "https://api.blvckcode.io/api";
+  "https://api.wanzami.tv/api";
 
 const ACCESS_KEY = "creatorAccessToken";
 const REFRESH_KEY = "creatorRefreshToken";
@@ -68,6 +68,11 @@ export type CreatorSubmission = {
   runtimeMinutes: number | null;
   releaseDate: string | null;
   suggestedPpvPriceNaira: number | null;
+  languages: string[];
+  collections: string[];
+  filmKycReviewedAt: string | null;
+  categoryReviewedAt: string | null;
+  publicationStatus: string | null;
   hasMasterFile: boolean;
   hasTrailer: boolean;
   posterUrl: string | null;
@@ -210,7 +215,7 @@ export async function fetchMe(): Promise<CreatorProfile> {
 }
 
 export async function completeOnboarding() {
-  const res = await authedRequest("/creators/me/onboarding-complete", { method: "POST" });
+  const res = await authedRequest("/creators/me/onboarding-complete", { method: "POST", body: JSON.stringify({ filmReviewAcknowledged: true }) });
   if (!res.ok) throw new Error(res.data?.message || "Could not save onboarding");
   return res.data;
 }

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { CsBox, CsButton, CsEmpty, CsPageHeader, CsSlug, CsTag, type CsColumn, CsTable } from "./cs/kit";
 
 const fieldStyle: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -252,7 +252,7 @@ function HlsPlayer({ src, title }: { src: string; title: string }) {
   return (
     <div
       className="relative"
-      style={{ overflow: "hidden", background: "#000", aspectRatio: "16 / 9", border: "2.5px solid var(--cs-ink)" }}
+      style={{ overflow: "hidden", background: "#000", aspectRatio: "16 / 9", border: "1px solid var(--cs-line)" }}
     >
       <video
         ref={videoRef}
@@ -305,9 +305,9 @@ function LiveStudioShell({
                 fontSize: 12,
                 letterSpacing: "0.07em",
                 padding: "10px 20px",
-                background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+                background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
                 color: active ? "#fff" : "var(--cs-ink)",
-                borderLeft: idx === 0 ? "none" : "2.5px solid var(--cs-ink)",
+                borderLeft: idx === 0 ? "none" : "1px solid var(--cs-line)",
               }}
             >
               {tab.label}
@@ -748,7 +748,7 @@ export function LiveStudio() {
   return (
     <LiveStudioShell section={section} onSection={setSection}>
       <CsPageHeader
-        title={section === "stream" ? "The broadcast" : section === "webcam" ? "The webcam" : "The roster"}
+        title={section === "stream" ? "Live Studio" : section === "webcam" ? "Webcam" : "Live events"}
         chip={section === "stream" ? "Stream" : section === "webcam" ? "Webcam" : "Manage"}
         slug="Live Studio · ingest, preview, and moderation controls"
         actions={
@@ -773,7 +773,7 @@ export function LiveStudio() {
                 {section === "webcam" ? (
                   <div
                     className="relative"
-                    style={{ overflow: "hidden", background: "#000", aspectRatio: "16 / 9", border: "2.5px solid var(--cs-ink)" }}
+                    style={{ overflow: "hidden", background: "#000", aspectRatio: "16 / 9", border: "1px solid var(--cs-line)" }}
                   >
                     <video ref={webcamPreviewRef} className="h-full w-full" style={{ objectFit: "contain" }} playsInline muted autoPlay />
                   </div>
@@ -888,7 +888,7 @@ export function LiveStudio() {
                     </div>
 
                     {section === "stream" ? (
-                      <div className="pt-3 mt-1 space-y-2" style={{ borderTop: "1.5px solid var(--cs-line)" }}>
+                      <div className="pt-3 mt-1 space-y-2" style={{ borderTop: "1px solid var(--cs-line)" }}>
                         <CsSlug>Stream settings</CsSlug>
                         <div>
                           <p className="cs-mono" style={{ fontSize: 10, color: "var(--cs-muted)" }}>RTMPS URL:</p>
@@ -924,7 +924,7 @@ export function LiveStudio() {
                             ) : null}
                           </div>
                         </div>
-                        <div className="p-2 space-y-1" style={{ border: "1.5px solid var(--cs-line)", background: "var(--cs-panel)" }}>
+                        <div className="p-2 space-y-1" style={{ border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}>
                           <p className="cs-mono font-bold uppercase" style={{ fontSize: 10, color: "var(--cs-ink)" }}>Operator checks (OBS/Encoder):</p>
                           <p className="cs-mono" style={{ fontSize: 10, color: "var(--cs-muted)" }}>• Use RTMPS URL + stream key exactly as shown (no extra spaces).</p>
                           <p className="cs-mono" style={{ fontSize: 10, color: "var(--cs-muted)" }}>• Start encoder output first, then click GO LIVE in Studio.</p>
@@ -934,7 +934,7 @@ export function LiveStudio() {
                     ) : null}
 
                     {section === "webcam" ? (
-                      <div className="pt-3 mt-1 space-y-2" style={{ borderTop: "1.5px solid var(--cs-line)" }}>
+                      <div className="pt-3 mt-1 space-y-2" style={{ borderTop: "1px solid var(--cs-line)" }}>
                         <CsSlug>Webcam checks</CsSlug>
                         <p className="cs-mono" style={{ fontSize: 10, color: "var(--cs-muted)" }}>1) Start preview and confirm camera + mic meters are active.</p>
                         <p className="cs-mono" style={{ fontSize: 10, color: "var(--cs-muted)" }}>2) Ensure event has ingest URL and stream key before broadcasting.</p>
@@ -1025,7 +1025,7 @@ export function LiveStudio() {
               <p className="cs-mono" style={{ fontSize: 12, color: "var(--cs-muted)" }}>No messages yet.</p>
             ) : null}
             {chatMessages.map((m) => (
-              <div key={m.id} className="p-2" style={{ border: "1.5px solid var(--cs-line)", background: "var(--cs-panel)" }}>
+              <div key={m.id} className="p-2" style={{ border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}>
                 <p className="cs-mono" style={{ fontSize: 10, color: "var(--cs-muted)" }}>
                   <span className="font-bold" style={{ color: "var(--cs-ink)" }}>{m.userName}</span> ({m.userRole || "USER"})
                 </p>

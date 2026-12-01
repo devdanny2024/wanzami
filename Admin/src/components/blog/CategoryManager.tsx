@@ -9,7 +9,7 @@ import {
 } from "@/lib/blogClient";
 
 const field: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -52,12 +52,12 @@ export function CategoryManager({
       <div className="p-5">
         <div
           className="mx-auto max-w-sm"
-          style={{ background: "var(--cs-paper)", border: "3px solid var(--cs-ink)" }}
+          style={{ background: "var(--cs-paper)", border: "1px solid var(--cs-line)" }}
           onClick={(e) => e.stopPropagation()}
         >
           <div
             className="flex items-center justify-between p-3"
-            style={{ borderBottom: "2px solid var(--cs-ink)", background: "var(--cs-panel)" }}
+            style={{ borderBottom: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}
           >
             <CsSlug>Blog categories</CsSlug>
             <button type="button" onClick={onClose} aria-label="Close">
@@ -82,7 +82,7 @@ export function CategoryManager({
                   <div
                     key={c.id}
                     className="flex items-center gap-2 p-2"
-                    style={{ border: "1.5px solid var(--cs-line)" }}
+                    style={{ border: "1px solid var(--cs-line)" }}
                   >
                     <span
                       aria-hidden
@@ -91,7 +91,7 @@ export function CategoryManager({
                         height: 12,
                         flex: "none",
                         background: c.color ?? "var(--cs-muted)",
-                        border: "1.5px solid var(--cs-ink)",
+                        border: "1px solid var(--cs-line)",
                       }}
                     />
                     <input
@@ -159,7 +159,7 @@ export function CategoryManager({
                       width: 22,
                       height: 22,
                       background: s,
-                      border: color === s ? "2.5px solid var(--cs-ink)" : "1.5px solid var(--cs-line)",
+                      border: color === s ? "1px solid var(--cs-line)" : "1px solid var(--cs-line)",
                     }}
                   />
                 ))}

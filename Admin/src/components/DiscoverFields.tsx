@@ -11,8 +11,8 @@ import {
 
 const chipStyle = (active: boolean): React.CSSProperties => ({
   padding: "5px 12px",
-  border: "1.5px solid var(--cs-ink)",
-  background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+  border: "1px solid var(--cs-line)",
+  background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
   color: active ? "#fff" : "var(--cs-ink)",
 });
 

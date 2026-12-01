@@ -54,8 +54,8 @@ const ToolbarButton = ({
     }}
     className="flex h-8 w-8 items-center justify-center transition-colors"
     style={{
-      border: "1.5px solid var(--cs-ink)",
-      background: active ? "var(--cs-ink)" : "var(--cs-paper)",
+      border: "1px solid var(--cs-line)",
+      background: active ? "var(--cs-inverse)" : "var(--cs-paper)",
       color: active ? "var(--cs-paper)" : "var(--cs-ink)",
     }}
   >
@@ -189,7 +189,7 @@ export function RichTextEditor({ value, onChange, onRequestImage, placeholder }:
     <div>
       <div
         className="flex flex-wrap items-center gap-1 p-2"
-        style={{ border: "2px solid var(--cs-ink)", borderBottom: "none", background: "var(--cs-panel)" }}
+        style={{ border: "1px solid var(--cs-line)", borderBottom: "none", background: "var(--cs-panel)" }}
       >
         <ToolbarButton title="Heading" active={blockIs("h2")} onClick={() => toggleBlock("h2")}>
           <Heading2 className="h-4 w-4" />
@@ -272,7 +272,7 @@ export function RichTextEditor({ value, onChange, onRequestImage, placeholder }:
           onKeyUp={() => forceRender((n) => n + 1)}
           className="cs-editor p-5 outline-none"
           style={{
-            border: "2px solid var(--cs-ink)",
+            border: "1px solid var(--cs-line)",
             background: "var(--cs-paper)",
             color: "var(--cs-ink)",
             fontSize: 16,

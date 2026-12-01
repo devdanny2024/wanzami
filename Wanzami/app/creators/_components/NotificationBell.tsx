@@ -82,7 +82,7 @@ export function NotificationBell() {
         {unreadCount > 0 && (
           <span
             className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9px] font-bold"
-            style={{ backgroundColor: RUST, color: PAPER }}
+            style={{ backgroundColor: RUST, color: "var(--cr-text)" }}
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
@@ -96,10 +96,10 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-8 z-50 w-80 border-[2.5px] shadow-[5px_5px_0_#161310]"
-            style={{ borderColor: INK, backgroundColor: PAPER }}
+            className="absolute right-0 top-8 z-50 w-80 border-[2.5px] shadow-[5px_5px_0_var(--cr-text)]"
+            style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}
           >
-            <div className="flex items-center justify-between border-b-2 px-4 py-3" style={{ borderColor: INK }}>
+            <div className="flex items-center justify-between border-b-2 px-4 py-3" style={{ borderColor: "var(--cr-line)" }}>
               <span className="font-mono text-[11px] font-bold uppercase tracking-wide">Notifications</span>
               {unreadCount > 0 && (
                 <button onClick={() => void readAll()} className="font-mono text-[10px] uppercase underline" style={{ color: MUTED }}>
@@ -116,19 +116,19 @@ export function NotificationBell() {
                     key={n.id}
                     onClick={() => !n.isRead && void readOne(n.id)}
                     className="block w-full border-b px-4 py-3 text-left"
-                    style={{ borderColor: "#e2d6bd", backgroundColor: n.isRead ? "transparent" : "#f7ead9" }}
+                    style={{ borderColor: "var(--cr-line)", backgroundColor: n.isRead ? "transparent" : "var(--cr-raised)" }}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-mono text-[12px] font-bold">{n.title}</p>
                       {!n.isRead && <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: RUST }} />}
                     </div>
-                    <p className="mt-1 text-sm" style={{ color: "#3c342a" }}>{n.body}</p>
+                    <p className="mt-1 text-sm" style={{ color: "var(--cr-muted)" }}>{n.body}</p>
                     <p className="mt-1 font-mono text-[10px]" style={{ color: MUTED }}>{timeAgo(n.createdAt)}</p>
                   </button>
                 ))
               )}
             </div>
-            <div className="border-t-2 px-4 py-2 text-center" style={{ borderColor: INK }}>
+            <div className="border-t-2 px-4 py-2 text-center" style={{ borderColor: "var(--cr-line)" }}>
               <Link href="/creators/dashboard" onClick={() => setOpen(false)} className="font-mono text-[10px] uppercase" style={{ color: MUTED }}>
                 Close
               </Link>

@@ -1,14 +1,14 @@
 // Shared primitives for the creator portal (dashboard, settings, onboarding).
-// Keeps the established call-sheet palette (paper/ink/rust) consistent
+// Keeps the Cinema palette and readable controls consistent
 // across pages instead of every page redefining its own inline styles.
 import type { ReactNode } from "react";
 
-export const INK = "#161310";
-export const PAPER = "#f2ead9";
-export const PANEL = "#f7f1e3";
-export const RUST = "#d1490f";
-export const MUTED = "#6b5f4d";
-export const LINE = "#e2d6bd";
+export const INK = "var(--cr-text)";
+export const PAPER = "var(--cr-bg)";
+export const PANEL = "var(--cr-panel)";
+export const RUST = "var(--cr-brand)";
+export const MUTED = "var(--cr-muted)";
+export const LINE = "var(--cr-line)";
 
 export function Logo({ className = "h-7 w-auto" }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -17,11 +17,12 @@ export function Logo({ className = "h-7 w-auto" }: { className?: string }) {
 
 export const inputStyle: React.CSSProperties = {
   width: "100%",
-  border: `2px solid ${INK}`,
+  borderRadius: 8,
+  border: `1px solid ${"var(--cr-line)"}`,
   background: PAPER,
   color: INK,
   fontFamily: "inherit",
-  fontSize: 15,
+  fontSize: 16,
   padding: "12px 14px",
 };
 
@@ -48,7 +49,7 @@ export function Card({
   return (
     <div
       className={`border-[2.5px] ${padding} ${className}`}
-      style={{ borderColor: INK, backgroundColor: PANEL }}
+      style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}
     >
       {children}
     </div>
@@ -70,19 +71,19 @@ export function StatCard({
     <div
       className="border-[2.5px] p-5"
       style={{
-        borderColor: INK,
-        backgroundColor: accent ? INK : PANEL,
+        borderColor: "var(--cr-line)",
+        backgroundColor: accent ? "var(--cr-raised)" : PANEL,
       }}
     >
       <Slug tone={accent ? "rust" : "muted"}>{label}</Slug>
       <p
         className="font-heading mt-1.5 text-4xl tracking-wide sm:text-5xl"
-        style={{ color: accent ? PAPER : INK }}
+        style={{ color: INK }}
       >
         {value}
       </p>
       {hint && (
-        <p className="mt-1 font-mono text-[11px]" style={{ color: accent ? "#c9bda3" : MUTED }}>
+        <p className="mt-1 font-mono text-[11px]" style={{ color: accent ? "var(--cr-muted)" : MUTED }}>
           {hint}
         </p>
       )}
@@ -91,7 +92,7 @@ export function StatCard({
 }
 
 const badgeTones: Record<string, { border: string; color: string; bg: string }> = {
-  good: { border: INK, color: PAPER, bg: INK },
+  good: { border: "#254b3d", color: "#9ae0b9", bg: "#162b23" },
   bad: { border: RUST, color: RUST, bg: "transparent" },
   pending: { border: MUTED, color: MUTED, bg: "transparent" },
   neutral: { border: LINE, color: MUTED, bg: "transparent" },
@@ -179,7 +180,7 @@ export function StepIndicator({
                 style={{
                   borderColor: active || done ? RUST : LINE,
                   backgroundColor: done ? RUST : "transparent",
-                  color: done ? PAPER : active ? RUST : MUTED,
+                  color: done ? "var(--cr-on-brand)" : active ? RUST : MUTED,
                 }}
               >
                 {done ? "✓" : i + 1}

@@ -1,5 +1,6 @@
 import {
   S3Client,
+  HeadObjectCommand,
   CreateMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
@@ -271,3 +272,5 @@ export const presignGetObject = async (key: string, expiresIn = 900) => {
   );
   return url;
 };
+
+export const headObject = async (key: string) => s3Client().send(new HeadObjectCommand({ Bucket: config.s3.bucket, Key: key }));

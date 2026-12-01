@@ -23,7 +23,7 @@ import {
 } from "@/lib/blogClient";
 
 const field: React.CSSProperties = {
-  border: "2px solid var(--cs-ink)",
+  border: "1px solid var(--cs-line)",
   background: "var(--cs-paper)",
   color: "var(--cs-ink)",
   fontFamily: "var(--font-smono), monospace",
@@ -285,7 +285,7 @@ export function PostEditor({ post, categories, onClose, onSaved, onDelete, onMan
       {/* Sticky action bar */}
       <div
         className="flex flex-wrap items-center gap-3 p-3 mb-5"
-        style={{ border: "2.5px solid var(--cs-ink)", background: "var(--cs-panel)" }}
+        style={{ border: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}
       >
         <button
           type="button"
@@ -357,7 +357,7 @@ export function PostEditor({ post, categories, onClose, onSaved, onDelete, onMan
             className="cs-display w-full mb-3"
             style={{
               border: "none",
-              borderBottom: "2.5px solid var(--cs-ink)",
+              borderBottom: "1px solid var(--cs-line)",
               background: "transparent",
               color: "var(--cs-ink)",
               fontSize: 40,
@@ -443,7 +443,7 @@ export function PostEditor({ post, categories, onClose, onSaved, onDelete, onMan
                 }}
                 className="flex items-center gap-2 w-full p-2 cs-mono font-bold uppercase"
                 style={{
-                  border: "2px solid var(--cs-ink)",
+                  border: "1px solid var(--cs-line)",
                   background: isFeatured ? "var(--cs-brand)" : "var(--cs-paper)",
                   color: "var(--cs-ink)",
                   fontSize: 11,
@@ -467,7 +467,7 @@ export function PostEditor({ post, categories, onClose, onSaved, onDelete, onMan
                   src={coverImageUrl}
                   alt={coverImageAlt || "Cover"}
                   className="w-full object-cover"
-                  style={{ border: "2px solid var(--cs-ink)", height: 130 }}
+                  style={{ border: "1px solid var(--cs-line)", height: 130 }}
                 />
               </div>
             ) : null}
@@ -574,7 +574,7 @@ export function PostEditor({ post, categories, onClose, onSaved, onDelete, onMan
                           fontSize: 9,
                           letterSpacing: "0.1em",
                           padding: "3px 7px",
-                          border: "1.5px solid var(--cs-ink)",
+                          border: "1px solid var(--cs-line)",
                           color: "var(--cs-ink)",
                         }}
                         title={`Remove ${t}`}
@@ -724,12 +724,12 @@ function PreviewOverlay({
       <div className="p-5">
         <div
           className="mx-auto max-w-3xl"
-          style={{ background: "#f2ead9", border: "3px solid var(--cs-ink)" }}
+          style={{ background: "var(--cs-paper)", border: "1px solid var(--cs-line)" }}
           onClick={(e) => e.stopPropagation()}
         >
           <div
             className="flex items-center justify-between p-3"
-            style={{ borderBottom: "2px solid var(--cs-ink)", background: "var(--cs-panel)" }}
+            style={{ borderBottom: "1px solid var(--cs-line)", background: "var(--cs-panel)" }}
           >
             <CsSlug>Reader preview</CsSlug>
             <button type="button" onClick={onClose} aria-label="Close preview">
@@ -755,7 +755,7 @@ function PreviewOverlay({
                 src={coverImageUrl}
                 alt={coverImageAlt || ""}
                 className="w-full object-cover mt-4"
-                style={{ border: "2px solid var(--cs-ink)", maxHeight: 380 }}
+                style={{ border: "1px solid var(--cs-line)", maxHeight: 380 }}
               />
             ) : null}
             <div

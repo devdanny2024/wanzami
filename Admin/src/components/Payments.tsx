@@ -19,7 +19,7 @@ const formatCurrency = (value: number) =>
   }).format(value);
 
 const selectStyle: React.CSSProperties = {
-  border: '2px solid var(--cs-ink)',
+  border: '1px solid var(--cs-line)',
   background: 'var(--cs-paper)',
   color: 'var(--cs-ink)',
   fontFamily: 'var(--font-smono), monospace',
