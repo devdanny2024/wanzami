@@ -216,9 +216,13 @@ export function logout() {
   clearCreatorTokens();
 }
 
+export class CreatorRequestError extends Error {
+  constructor(message: string, public status: number) { super(message); this.name = "CreatorRequestError"; }
+}
+
 export async function fetchMe(): Promise<CreatorProfile> {
   const res = await authedRequest("/creators/me");
-  if (!res.ok) throw new Error(res.data?.message || "Not signed in");
+  if (!res.ok) throw new CreatorRequestError(res.data?.message || "Not signed in", res.status);
   return res.data;
 }
 
@@ -320,7 +324,7 @@ export async function fetchCreatorForTitle(titleId: string): Promise<TitleCreato
 
 export async function fetchSubmissions(): Promise<CreatorSubmission[]> {
   const res = await authedRequest("/creators/submissions");
-  if (!res.ok) throw new Error(res.data?.message || "Could not load submissions");
+  if (!res.ok) throw new CreatorRequestError(res.data?.message || "Could not load submissions", res.status);
   return res.data.submissions ?? [];
 }
 

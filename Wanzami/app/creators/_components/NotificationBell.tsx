@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell } from "lucide-react";
-import Link from "next/link";
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -28,6 +27,9 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<CreatorNotification[]>([]);
   const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  useEffect(() => { if (!open) return; const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } }; document.addEventListener("keydown", escape); return () => document.removeEventListener("keydown", escape); }, [open]);
 
   useEffect(() => {
     // Just the unread count on mount, so the badge is right without opening.
@@ -74,6 +76,9 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={trigger}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         onClick={() => void toggle()}
         className="relative inline-flex items-center hover:opacity-70"
         aria-label="Notifications"
@@ -96,7 +101,10 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-8 z-50 w-80 border-[2.5px] shadow-[5px_5px_0_var(--cr-text)]"
+            id={panelId}
+            role="region"
+            aria-label="Creator notifications"
+            className="creator-notification-panel absolute right-0 top-8 z-50 w-80 border-[2.5px] shadow-[5px_5px_0_var(--cr-text)]"
             style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}
           >
             <div className="flex items-center justify-between border-b-2 px-4 py-3" style={{ borderColor: "var(--cr-line)" }}>
@@ -129,9 +137,9 @@ export function NotificationBell() {
               )}
             </div>
             <div className="border-t-2 px-4 py-2 text-center" style={{ borderColor: "var(--cr-line)" }}>
-              <Link href="/creators/dashboard" onClick={() => setOpen(false)} className="font-mono text-[10px] uppercase" style={{ color: MUTED }}>
-                Close
-              </Link>
+              <button type="button" onClick={() => { setOpen(false); trigger.current?.focus(); }} className="font-mono text-[10px] uppercase" style={{ color: MUTED }}>
+                Close notifications
+              </button>
             </div>
           </motion.div>
         )}

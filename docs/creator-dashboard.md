@@ -1,0 +1,11 @@
+# Creator dashboard and walkthrough
+
+The Cinema creator workspace includes live submission counts, recorded film revenue, a next-action card, a team-assisted delivery entry point, film search/status filters, six tutorial squares, a complete delivery checklist, a release-stage explainer and creator FAQs. Film cards retain the real draft deletion, purchase metrics and lazy-loaded revenue chart endpoints. The dashboard never creates sample films or synthetic analytics.
+
+The first dashboard visit starts a seven-step pointer tour: welcome, submit a film, delivery package, team assistance, film review, earnings, and profile settings. Next, Back, Skip, Escape and Finish are supported. Individual tutorial squares open the relevant step; Take a tour replays the complete walkthrough. The tour waits for the cookie notice to finish before automatically taking focus.
+
+Completion/skip is stored in `wanzami.creator.dashboard-tour.v1.<creatorId>` in browser local storage. It is scoped to each creator and browser, not a server-wide completion record. Storage failures do not prevent the tour from closing. Radix Dialog provides modal focus trapping; closing restores focus and the original scroll position. Callouts highlight the visible target and reposition on scroll, resize and target/card size changes. Smaller screens use a bottom callout with scrollable explanatory text and persistent navigation controls.
+
+Temporary API failures offer retry without forcing a sign-out. Expired or suspended-account responses retain the creator authentication flow. Notifications fit small screens and close with Escape. Backend, admin, database schema and upload/review/publication services are unchanged by this dashboard release.
+
+Verification covers first-visit/replay behaviour, all seven steps and six tutorial entry points, account-scoped completion/skip, cookie-notice ordering, keyboard focus, reduced motion, real fixture-derived counts/revenue, filters/search, analytics loading, delete/cancel and API retry. Layouts are checked at 1440, 1024, 768, 390 and 320px, including a 650px-high phone viewport. API writes in browser QA are intercepted fixtures; production account/film data is not seeded by these checks.

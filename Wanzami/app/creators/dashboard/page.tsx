@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion, type Variants } from "motion/react";
 import { toast } from "sonner";
 import {
+  BookOpen, CircleHelp, Clapperboard, FileText, FolderOpen, LayoutDashboard, LifeBuoy, ShieldCheck, UserRound,
   BarChart3,
   Check,
   ChevronDown,
@@ -21,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  CreatorRequestError,
   clearCreatorTokens,
   deleteDraft,
   fetchMe,
@@ -34,6 +36,8 @@ import {
 import { Badge, Card, INK, Logo, MUTED, PANEL, PAPER, RUST, Skeleton, Slug } from "../_components/kit";
 import { TrendChart } from "../_components/TrendChart";
 import { NotificationBell } from "../_components/NotificationBell";
+import { CreatorDashboardTour } from "../_components/CreatorDashboardTour";
+import styles from "./dashboard.module.css";
 
 const submissionTone = (status: CreatorSubmission["status"]) => {
   if (status === "APPROVED") return "good" as const;
@@ -111,7 +115,7 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
     }
   };
 
-  const hasAnalytics = s.status === "APPROVED" && s.metrics !== null;
+  const hasAnalytics = s.status === "APPROVED" && !!s.metrics;
 
   const loadAnalytics = async () => {
     setLoadingAnalytics(true);
@@ -132,22 +136,17 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
   };
 
   return (
-    <motion.div variants={cardIn} className="border-[2.5px] p-5" style={{ borderColor: "var(--cr-line)", backgroundColor: PANEL }}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-start gap-3.5 min-w-0">
-          <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center border-2"
-            style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}
-          >
-            <Film className="h-5 w-5" style={{ color: MUTED }} />
-          </div>
-          <div className="min-w-0">
+    <motion.div variants={cardIn} className={styles.filmCard}>
+      <div className={styles.filmHeader}>
+        <div className={styles.filmIdentity}>
+          <div className={styles.filmImage}>{s.thumbnailUrl ? <img src={s.thumbnailUrl} alt={`A scene from ${s.title}`} loading="lazy"/> : <Film size={23} aria-hidden="true"/>}</div>
+          <div className={styles.filmCopy}>
             <p className="font-mono font-bold truncate">{s.title}</p>
             {s.synopsis && <p className="mt-1 text-sm" style={{ color: "var(--cr-muted)" }}>{s.synopsis}</p>}
             {s.reviewNote && (
               <p className="mt-1.5 text-sm font-medium" style={{ color: RUST }}>{s.reviewNote}</p>
             )}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
+            <div className={styles.filmBadges}>
               <Badge tone={submissionTone(s.status)}>{s.status.replace("_", " ")}</Badge>
               {s.status === "DRAFT" && s.assistanceRequestedAt && ["REQUESTED", "WORKING"].includes(s.assistanceStatus || "") && <Badge tone="pending">{s.assistanceStatus === "WORKING" ? "Team preparing upload" : "Upload help requested"}</Badge>}
               <ReviewTimeline status={s.status} />
@@ -156,9 +155,9 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
           </div>
         </div>
 
-        <div className="text-right shrink-0">
+        <div className={styles.filmActions}>
           <p className="font-mono text-[10px]" style={{ color: MUTED }}>
-            {new Date(s.createdAt).toLocaleDateString()}
+            {new Date(s.createdAt).toLocaleDateString("en-GB", {day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"})}
           </p>
           {s.status === "DRAFT" && (
             <div className="mt-2 flex flex-col items-end gap-2">
@@ -170,16 +169,16 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
                 <FilePenLine className="h-3.5 w-3.5" />
                 Resume
               </Link>
-              <button
+              {!confirmingDelete && <button
                 onClick={() => void confirmDelete()}
-                onBlur={() => setConfirmingDelete(false)}
                 disabled={deleting}
                 className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wide underline disabled:opacity-50"
                 style={{ color: confirmingDelete ? RUST : MUTED }}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                {deleting ? "Deleting…" : confirmingDelete ? "Confirm delete?" : "Delete"}
-              </button>
+                Delete
+              </button>}
+              {confirmingDelete && <div className={styles.deleteConfirm}><button type="button" disabled={deleting} onClick={()=>void confirmDelete()}>{deleting ? "Deleting…" : "Delete draft"}</button><button type="button" disabled={deleting} onClick={()=>setConfirmingDelete(false)}>Keep draft</button></div>}
             </div>
           )}
           {s.status === "APPROVED" && (
@@ -204,7 +203,7 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
       </div>
 
       {hasAnalytics && (
-        <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--cr-line)" }}>
+        <div className={styles.filmAnalytics}>
           <button
             onClick={toggle}
             className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] hover:opacity-70"
@@ -252,201 +251,65 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
   );
 }
 
-function DashboardSkeleton() {
-  return (
-    <div style={{ backgroundColor: PAPER }} className="min-h-screen">
-      <div className="border-b-[3px] py-3" style={{ borderColor: "var(--cr-line)" }}>
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <Skeleton className="h-4 w-56" />
-        </div>
-      </div>
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 space-y-8">
-        <Skeleton className="h-9 w-64" />
-        <Card><h2 className="text-lg font-semibold">Every film has its own Film KYC</h2><p className="mt-2 text-base" style={{color:MUTED}}>Add rights evidence with each submission. Wanzami reviews the film, confirms its categories and processes the video before publication. Follow each step here in your Hub.</p></Card>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}
-        </div>
-        <Skeleton className="h-64" />
-        <Skeleton className="h-40" />
-      </div>
-    </div>
-  );
+const FILTERS = [{id:'all',label:'All films'},{id:'draft',label:'Drafts'},{id:'review',label:'In review'},{id:'approved',label:'Approved'},{id:'live',label:'Live'},{id:'attention',label:'Needs attention'}] as const;
+type Filter = typeof FILTERS[number]['id'];
+const matchesFilter = (s:CreatorSubmission,f:Filter) => f==='all' || f==='draft'&&s.status==='DRAFT' || f==='review'&&['SUBMITTED','IN_REVIEW'].includes(s.status) || f==='approved'&&s.status==='APPROVED' || f==='live'&&s.publicationStatus==='LIVE' || f==='attention'&&(s.status==='REJECTED'||s.publicationStatus==='FAILED');
+const GUIDES = [
+ {step:1,title:'Your first film starts here.',text:'Choose how to deliver your film and create a draft you can return to.',icon:Clapperboard},
+ {step:2,title:'Prepare the full picture.',text:'The trailer, stills, film details and rights evidence your release needs.',icon:FileText},
+ {step:3,title:'Let the team help.',text:'Share existing links and request a representative before using upload data.',icon:LifeBuoy},
+ {step:4,title:'From review to release.',text:'Understand your film’s status and what happens before it goes live.',icon:ShieldCheck},
+ {step:5,title:'Know your numbers.',text:'Find recorded film revenue, purchase trends and payout information.',icon:BarChart3},
+ {step:6,title:'Make your profile yours.',text:'Help viewers get to know the creator behind the stories.',icon:UserRound},
+];
+function DashboardSkeleton(){return <div className={styles.loading} role="status" aria-label="Loading creator workspace"><Skeleton/><div className={styles.loadingStats}>{[0,1,2,3].map(i=><Skeleton key={i}/>)}</div><Skeleton className="h-64"/></div>;}
+
+export default function CreatorDashboardPage(){
+ const router=useRouter();
+ const [profile,setProfile]=useState<CreatorProfile|null>(null),[submissions,setSubmissions]=useState<CreatorSubmission[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const [filter,setFilter]=useState<Filter>('all'),[query,setQuery]=useState(''),[tourRequest,setTourRequest]=useState<{step:number;sequence:number}|null>(null);
+ const reducedMotion=useReducedMotion();
+ const load=useCallback(async()=>{
+  setLoading(true);setError('');
+  try{const me=await fetchMe();if(!me.onboarded){router.replace('/creators/onboarding');return;}const films=await fetchSubmissions();setProfile(me);setSubmissions(films);}
+  catch(err){if(err instanceof CreatorRequestError&&[401,403].includes(err.status)){router.replace('/creators/login');return;}setError('Your workspace couldn’t load. Please try again in a moment.');}
+  finally{setLoading(false);}
+ },[router]);
+ useEffect(()=>{if(!getCreatorTokens().accessToken){router.replace('/creators/login');return;}void load();},[load,router]);
+ const sorted=useMemo(()=>[...submissions].sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)),[submissions]);
+ const visible=useMemo(()=>sorted.filter(s=>matchesFilter(s,filter)&&`${s.title} ${s.synopsis||''} ${s.genres.join(' ')}`.toLowerCase().includes(query.toLowerCase().trim())),[sorted,filter,query]);
+ const counts=useMemo(()=>Object.fromEntries(FILTERS.map(f=>[f.id,submissions.filter(s=>matchesFilter(s,f.id)).length])),[submissions]);
+ const openTour=(step=0)=>setTourRequest(previous=>({step,sequence:(previous?.sequence||0)+1}));
+ const showFilms=(nextFilter:Filter='all')=>{setFilter(nextFilter);setQuery('');requestAnimationFrame(()=>{document.getElementById('creator-films')?.scrollIntoView({block:'start',behavior:reducedMotion?'instant':'smooth'});document.getElementById('creator-films-heading')?.focus({preventScroll:true});});};
+ const logout=()=>{clearCreatorTokens();router.replace('/creators/login');};
+ if(!profile){if(error)return <div className={styles.workspace}><div className={styles.errorState} role="alert"><h1>Let’s reconnect your workspace.</h1><p>{error}</p><button className={styles.primary} disabled={loading} onClick={()=>void load()}>{loading?'Trying again…':'Try again'}</button></div></div>;return <DashboardSkeleton/>;}
+ const draft=sorted.find(s=>s.status==='DRAFT'),attention=sorted.find(s=>s.status==='REJECTED'||s.publicationStatus==='FAILED'),preparing=sorted.find(s=>s.status==='APPROVED'&&s.publicationStatus!=='LIVE'),waiting=sorted.find(s=>['SUBMITTED','IN_REVIEW'].includes(s.status));
+ const helpPending=draft?.deliveryMethod==='ASSISTED'&&['REQUESTED','WORKING'].includes(draft.assistanceStatus||'');
+ const assetCount=draft?[draft.hasMasterFile,draft.hasTrailer,!!draft.posterUrl,!!draft.thumbnailUrl].filter(Boolean).length:0;
+ const revenue=submissions.reduce((sum,s)=>sum+(s.metrics?.revenueNaira||0),0),firstName=profile.name.trim().split(/\s+/)[0]||'creator';
+ const nextTitle=draft?helpPending?'Your team request is moving forward.':'Pick up your next story.':attention?'There’s an update to look at.':preparing?'Your film is getting ready.':waiting?'Your film is with the team.':'Make room for your first film.';
+ const nextText=draft?helpPending?`The upload-help request for “${draft.title}” is saved. Check the links and finish your Film KYC while the team prepares the assets.`:`“${draft.title}” is saved as a draft. Continue preparing its files and details at your own pace.`:attention?`Check the status and feedback for “${attention.title}” in your films below.`:preparing?`“${preparing.title}” is approved. Processing and the final publication check come before viewers can watch.`:waiting?`“${waiting.title}” is in the review queue. Follow its status and look out for notifications here.`:'Choose self-upload or share existing links with a Wanzami representative. A draft keeps the film and its materials together.';
+ return <div className={styles.workspace}>
+  <header className={styles.topbar}><Link href="/creators/dashboard" className={styles.brand} aria-label="Wanzami Creator Hub dashboard"><Logo/><span><strong>WANZAMI</strong><small>Creator Hub</small></span></Link><div className={styles.topbarActions}><button type="button" data-tour-replay className={styles.tourReplayText} aria-label="Replay dashboard tour" title="Replay dashboard tour" onClick={()=>openTour()}><CircleHelp size={17}/><span>Take a tour</span></button><Link href="https://www.wanzami.tv/live">Wanzami Live</Link><NotificationBell/><button type="button" onClick={logout}>Sign out</button></div></header>
+  <div className={styles.layout}>
+   <aside className={styles.sidebar} aria-label="Creator workspace navigation"><p className={styles.navLabel}>Your workspace</p><nav className={styles.nav}><Link href="/creators/dashboard" aria-current="page"><LayoutDashboard/>Overview</Link><button onClick={()=>showFilms()}><FolderOpen/>Your films</button><Link href="/creators/earnings" data-tour="earnings"><Wallet/>Earnings</Link><Link href="/creators/settings" data-tour="profile"><SettingsIcon/>Profile & settings</Link><button onClick={()=>document.getElementById('creator-learning')?.scrollIntoView({behavior:reducedMotion?'instant':'smooth',block:'start'})}><BookOpen/>Tutorials</button></nav><div className={styles.sidebarHelp}><strong>A little guidance goes a long way.</strong><p>Open a tutorial whenever you need a hand finding your next step.</p><button onClick={()=>openTour()}>Walk me through the Hub</button></div></aside>
+   <main className={styles.main}>
+    <nav className={styles.mobileNav} aria-label="Creator workspace"><Link href="/creators/dashboard" aria-current="page">Overview</Link><button onClick={()=>showFilms()}>Your films</button><Link href="/creators/earnings" data-tour="earnings">Earnings</Link><Link href="/creators/settings" data-tour="profile">Profile & settings</Link></nav>
+    {error&&<div className={styles.noMatches} role="alert">{error}<button disabled={loading} onClick={()=>void load()}>{loading?'Refreshing…':'Try again'}</button></div>}
+    <section className={styles.hero} aria-label="Welcome to your workspace"><img className={styles.heroArt} src="/stills/those-focking-nigerians-hero.webp" alt=""/><div className={styles.heroShade}/><div className={styles.heroCopy}><p className={styles.eyebrow}>Welcome, {firstName}.</p><h1 data-tour="welcome">Give your next story<br/>a home.</h1><p>A workspace for the films you’re making and the people ready to help bring them to the screen.</p><div className={styles.heroActions}><Link className={styles.primary} data-tour="submit" href="/creators/submissions/new"><Plus size={17}/>Submit a film</Link>{draft?<Link className={styles.secondary} href={`/creators/submissions/${draft.id}`}>Continue draft</Link>:<button className={styles.secondary} onClick={()=>openTour()}>Show me around</button>}</div></div><span className={styles.heroCredit}>A scene from Those Focking Nigerians</span></section>
+    <section className={styles.stats} aria-label="Your workspace in numbers"><Stat label="Films in workspace" value={String(submissions.length)} hint="All saved submissions" icon={Film}/><Stat label="With the review team" value={String(counts.review)} hint="Submitted or in review" icon={ShieldCheck}/><Stat label="Live on Wanzami" value={String(counts.live)} hint="Published for viewers" icon={Check}/><Stat label="Recorded film revenue" value={`₦${revenue.toLocaleString('en-NG')}`} hint="From recorded film purchases" icon={Coins} accent/></section>
+    <div className={styles.overviewGrid}><section className={styles.nextStep}><p className={styles.eyebrow}>Your next step</p><h2>{nextTitle}</h2><p>{nextText}</p>{draft&&<div className={styles.nextDetails}><span><Film size={14}/>{assetCount} of 4 core assets added</span><span>{helpPending?'Upload assistance requested':'Draft saved'}</span></div>}{draft?<Link className={styles.primary} href={`/creators/submissions/${draft.id}`}>Continue {helpPending?'film preparation':'your draft'}</Link>:attention?<button className={styles.secondary} onClick={()=>showFilms('attention')}>See the update</button>:preparing||waiting?<button className={styles.secondary} onClick={()=>showFilms(preparing?'approved':'review')}>View your film</button>:<Link className={styles.primary} href="/creators/submissions/new">Start your first submission</Link>}</section><section className={styles.helpPanel}><LifeBuoy size={26}/><p className={styles.eyebrow}>The team is part of the story</p><h2 data-tour="help">Share a link.<br/>Ask for a hand.</h2><p>Have the files on Drive, Dropbox or another sharing service? Request a representative to help with the upload on the team’s connection.</p><Link className={styles.secondary} href="/creators/submissions/new">Choose team-assisted delivery</Link></section></div>
+    <section className={styles.section} id="creator-films" aria-labelledby="creator-films-heading"><div className={styles.sectionHeading}><div data-tour="films"><p className={styles.eyebrow}>Your work, in one place</p><h2 id="creator-films-heading" tabIndex={-1}>Your films</h2><p>From the first saved draft to the final release.</p></div><button onClick={()=>void load()} disabled={loading}>{loading?'Refreshing…':'Refresh films'}</button></div>
+     {submissions.length>0&&<div className={styles.filmTools}><div className={styles.filters} role="group" aria-label="Filter films by status">{FILTERS.map(f=><button key={f.id} aria-pressed={filter===f.id} onClick={()=>setFilter(f.id)}>{f.label}<span>{counts[f.id]}</span></button>)}</div><label className={styles.search}><Search size={17}/><input type="search" aria-label="Search your films" placeholder="Search your films" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>}
+     {!submissions.length?<div className={styles.empty}><div className={styles.emptyIcon}><Clapperboard size={26}/></div><div><h3>Your first story belongs here.</h3><p>Start with a title and choose how you’d like to deliver it. Your draft, assets, review feedback and release status stay together in this workspace.</p><Link className={styles.secondary} href="/creators/submissions/new">Create your first draft</Link></div></div>:!visible.length?<div className={styles.noMatches} role="status">No films match this view.<button onClick={()=>{setFilter('all');setQuery('');}}>Show all films</button></div>:<motion.div className={styles.filmList} variants={reducedMotion?undefined:listStagger} initial={reducedMotion?undefined:'initial'} animate={reducedMotion?undefined:'animate'}>{visible.map(s=><SubmissionCard key={s.id} s={s} onDeleted={id=>setSubmissions(previous=>previous.filter(f=>f.id!==id))}/>)}</motion.div>}
+    </section>
+    <section className={styles.section} id="creator-learning" aria-labelledby="creator-learning-heading"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>A good place to begin</p><h2 id="creator-learning-heading">Learn your way around.</h2><p>Short guides, real pointers. Open any square to walk through that part of the Hub.</p></div><button onClick={()=>openTour()}>Take the full tour</button></div><div className={styles.guides}>{GUIDES.map((g,i)=><button type="button" key={g.step} className={styles.guide} onClick={()=>openTour(g.step)} aria-label={`Open guide: ${g.title}`}><div className={styles.guideTop}><g.icon size={27}/><span>Guide {String(i+1).padStart(2,'0')}</span></div><h3>{g.title}</h3><p>{g.text}</p><span>Open guide</span></button>)}</div></section>
+    <div className={styles.bottomGrid}><section className={styles.package}><p className={styles.eyebrow}>Before the opening scene</p><h2 data-tour="package">Your film delivery checklist.</h2><p>Keep these materials ready for a complete movie page.</p><ul><li><Film size={18}/><span><strong>The film and its trailer</strong>Master film and an MP4 trailer with H.264 video and AAC audio.</span></li><li><Clapperboard size={18}/><span><strong>Artwork that tells the story</strong>A portrait poster and a landscape still from the movie.</span></li><li><FileText size={18}/><span><strong>The details viewers need</strong>Synopsis, genres, spoken languages, cast, crew, runtime, release date and age rating.</span></li><li><ShieldCheck size={18}/><span><strong>Film-specific rights evidence</strong>Your declaration and copyright or distribution documents.</span></li></ul><button onClick={()=>openTour(2)}>Walk through the requirements</button></section><section className={styles.release}><p className={styles.eyebrow}>What happens next</p><h2>The route to release.</h2><p>Each stage gives your film the care it needs.</p><ol>{[{title:'Prepare your film',text:'Upload the full package or work with a Wanzami representative.'},{title:'Submit for review',text:'The team reviews Film KYC and selects the right language, genre and collections.'},{title:'Process the video',text:'An approved film is prepared for streaming while it stays hidden from viewers.'},{title:'Publish on Wanzami',text:'The content team completes the final release check before the film goes live.'}].map((item,i)=><li key={item.title}><span>{i+1}</span><div><strong>{item.title}</strong><p>{item.text}</p></div></li>)}</ol></section></div>
+    <section className={styles.faqs} aria-label="Creator questions"><h2>A few things worth knowing.</h2><details><summary>Can I share links instead of uploading large files?</summary><p>Yes. Start a submission, choose Get help from Wanzami, and add at least one existing sharing link. Choose email, WhatsApp or phone contact. The request appears in the team’s upload-help queue. You still complete your own Film KYC.</p></details><details><summary>Does approval mean my film is already live?</summary><p>Approval completes the rights and category review. Video processing and a final publication check follow. A film marked Live in this workspace is available to viewers.</p></details><details><summary>Where can I find payout information?</summary><p>Open Earnings for recorded revenue and payout entries. Once an approved film has purchase data, its card can also show purchase and revenue trends.</p></details></section>
+    <footer className={styles.footer}><span>African stories. Global stage.</span><Link href="https://www.wanzami.tv/contact">Contact Wanzami</Link><span>Creator Hub</span></footer>
+   </main>
+  </div>
+  <CreatorDashboardTour creatorId={profile.id} request={tourRequest}/>
+ </div>;
 }
-
-export default function CreatorDashboardPage() {
-  const router = useRouter();
-  const [profile, setProfile] = useState<CreatorProfile | null>(null);
-  const [submissions, setSubmissions] = useState<CreatorSubmission[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [authFailed, setAuthFailed] = useState(false);
-  const reducedMotion = useReducedMotion();
-
-  const load = useCallback(async () => {
-    try {
-      const me = await fetchMe();
-      if (!me.onboarded) {
-        router.replace("/creators/onboarding");
-        return;
-      }
-      const subs = await fetchSubmissions();
-      setProfile(me);
-      setSubmissions(subs);
-    } catch {
-      setAuthFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
-
-  useEffect(() => {
-    const { accessToken } = getCreatorTokens();
-    if (!accessToken) {
-      router.replace("/creators/login");
-      return;
-    }
-    void load();
-  }, [load, router]);
-
-  useEffect(() => {
-    if (authFailed) router.replace("/creators/login");
-  }, [authFailed, router]);
-
-  const logout = () => {
-    clearCreatorTokens();
-    router.replace("/creators/login");
-  };
-
-  if (loading) return <DashboardSkeleton />;
-
-  const approvedCount = submissions.filter((s) => s.publicationStatus === "LIVE").length;
-  const totalRevenue = submissions.reduce((sum, s) => sum + (s.metrics?.revenueNaira ?? 0), 0);
-
-  return (
-    <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b-[3px]" style={{ backgroundColor: PAPER, borderColor: "var(--cr-line)" }}>
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <Logo />
-            <span className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em]">
-              Wanzami Creator Hub &middot; Creator Dashboard
-            </span>
-          </div>
-          <div className="flex items-center gap-5">
-            <Link
-              href="/creators/earnings"
-              className="hidden items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest hover:opacity-70 sm:inline-flex"
-            >
-              <Wallet className="h-3.5 w-3.5" />
-              Earnings
-            </Link>
-            <NotificationBell />
-            <Link
-              href="/creators/settings"
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest hover:opacity-70"
-            >
-              <SettingsIcon className="h-3.5 w-3.5" />
-              Settings
-            </Link>
-            <button
-              onClick={logout}
-              className="font-mono text-[11px] uppercase tracking-widest underline hover:opacity-70"
-            >
-              Log out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Slug>Welcome back</Slug>
-            <h1 className="font-heading mt-1 text-4xl uppercase tracking-wide sm:text-5xl">{profile?.name}</h1>
-          </div>
-          <Link
-            href="/creators/submissions/new"
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wider shadow-[4px_4px_0_var(--cr-text)] transition-transform hover:-translate-y-0.5"
-            style={{ backgroundColor: RUST, color: "var(--cr-text)" }}
-          >
-            <Plus className="h-4 w-4" />
-            New submission
-          </Link>
-        </div>
-
-        <Card><h2 className="text-lg font-semibold">Every film has its own Film KYC</h2><p className="mt-2 text-base" style={{color:MUTED}}>Add rights evidence with each submission. Wanzami reviews the film, confirms its categories and processes the video before publication. Follow each step here in your Hub.</p></Card>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCardLocal label="Submissions" value={String(submissions.length)} icon={Film} />
-          <StatCardLocal label="Live" value={String(approvedCount)} icon={Check} accent />
-          <StatCardLocal label="Total revenue" value={`₦${totalRevenue.toLocaleString()}`} icon={Coins} />
-        </div>
-
-        <div>
-          <Slug>Your submissions</Slug>
-          <div className="mt-3">
-            {submissions.length === 0 ? (
-              <Card className="flex flex-col items-center gap-3 py-12 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: PAPER, border: `2px solid ${"var(--cr-line)"}` }}>
-                  <Search className="h-6 w-6" style={{ color: MUTED }} />
-                </div>
-                <p className="font-heading text-2xl uppercase tracking-wide">Nothing here yet</p>
-                <p className="max-w-xs text-sm" style={{ color: "var(--cr-muted)" }}>
-                  Start your first submission and it'll show up here with its review status.
-                </p>
-                <Link
-                  href="/creators/submissions/new"
-                  className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase tracking-wider"
-                  style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
-                >
-                  <Plus className="h-4 w-4" />
-                  New submission
-                </Link>
-              </Card>
-            ) : (
-              <motion.div
-                variants={reducedMotion ? undefined : listStagger}
-                initial={reducedMotion ? undefined : "initial"}
-                animate={reducedMotion ? undefined : "animate"}
-                className="space-y-3"
-              >
-                {submissions.map((s) => (
-                  <SubmissionCard
-                    key={s.id}
-                    s={s}
-                    onDeleted={(id) => setSubmissions((prev) => prev.filter((x) => x.id !== id))}
-                  />
-                ))}
-              </motion.div>
-            )}
-          </div>
-        </div>
-      </main>
-    </div>
-  );
-}
-
-function StatCardLocal({
-  label,
-  value,
-  icon: Icon,
-  accent = false,
-}: {
-  label: string;
-  value: string;
-  icon: typeof Film;
-  accent?: boolean;
-}) {
-  return (
-    <div
-      className="border-[2.5px] p-5"
-      style={{ borderColor: "var(--cr-line)", backgroundColor: accent ? "var(--cr-raised)" : PANEL }}
-    >
-      <div className="flex items-center justify-between">
-        <Slug tone={accent ? "rust" : "muted"}>{label}</Slug>
-        <Icon className="h-4 w-4" style={{ color: accent ? "var(--cr-muted)" : MUTED }} />
-      </div>
-      <p className="font-heading mt-1.5 text-4xl tracking-wide sm:text-5xl" style={{ color: INK }}>
-        {value}
-      </p>
-    </div>
-  );
-}
+function Stat({label,value,hint,icon:Icon,accent=false}:{label:string;value:string;hint:string;icon:typeof Film;accent?:boolean}){return <div className={`${styles.stat} ${accent?styles.statAccent:''}`}><div className={styles.statTop}><span>{label}</span><Icon size={17}/></div><p className={styles.statValue}>{value}</p><small>{hint}</small></div>;}
