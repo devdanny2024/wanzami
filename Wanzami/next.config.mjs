@@ -6,6 +6,14 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Viewer destinations must leave the Creator Hub host. Its /login and
+      // /settings routes intentionally remain creator-specific.
+      ...["live", "movies", "series", "originals", "title", "discover", "search", "about", "blog", "contact", "mylist", "mymovies", "profiles", "policy", "register", "verify-email", "forgot-password", "reset-password", "oauth"].map((path) => ({
+        source: `/${path}/:path*`,
+        has: [{ type: "host", value: "creator.wanzami.tv" }],
+        destination: `https://www.wanzami.tv/${path}/:path*`,
+        permanent: false,
+      })),
       // blog.wanzami.tv is retired as a destination. The blog is canonical at
       // wanzami.tv/blog, so every request on the subdomain moves there with a
       // permanent redirect and keeps its path and query. The /blog/:path* rule
@@ -29,7 +37,7 @@ const nextConfig = {
     return {
       // beforeFiles so the host rule wins over the filesystem match for "/".
       beforeFiles: [
-        // creator.wanzami.tv serves the creators call-sheet at its root, and
+        // creator.wanzami.tv serves the Creator Hub at its root, and
         // /apply (signup), /login, /onboarding, /dashboard, /settings map
         // onto the matching /creators/* pages so the subdomain reads as its
         // own site.

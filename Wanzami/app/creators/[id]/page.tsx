@@ -52,7 +52,7 @@ export default function PublicCreatorProfilePage() {
       <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center">
           <p className="text-sm font-medium" style={{ color: RUST }}>Creator not found.</p>
-          <Link href="/" className="mt-4 inline-block font-mono text-xs uppercase underline">
+          <Link href="https://www.wanzami.tv/" className="mt-4 inline-block font-mono text-xs uppercase underline">
             Back to Wanzami
           </Link>
         </div>
@@ -64,7 +64,7 @@ export default function PublicCreatorProfilePage() {
     <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen">
       <header className="border-b-[3px]" style={{ borderColor: "var(--cr-line)" }}>
         <div className="mx-auto flex max-w-4xl items-center px-4 py-3 sm:px-6">
-          <Link href="/" aria-label="Wanzami">
+          <Link href="https://www.wanzami.tv/" aria-label="Wanzami">
             <Logo />
           </Link>
         </div>

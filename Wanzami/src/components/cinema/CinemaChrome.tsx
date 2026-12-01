@@ -7,7 +7,7 @@ import { Menu, Search, UserRound, X } from 'lucide-react';
 import styles from './cinema.module.css';
 
 const links = [{ href: '/', label: 'Home' }, { href: '/movies', label: 'Movies' }, { href: '/series', label: 'Series' }, { href: '/originals', label: 'Originals' }, { href: '/live', label: 'Live' }];
-export function CinemaBrand() { return <Link href="/" className={styles.brand} aria-label="Wanzami home"><img src="/media/mark.png" alt="" width={31} height={31}/><span>WANZAMI</span></Link>; }
+export function CinemaBrand({ href = "/" }: { href?: string }) { return <Link href={href} className={styles.brand} aria-label="Wanzami home"><img src="/media/mark.png" alt="" width={31} height={31}/><span>WANZAMI</span></Link>; }
 
 export function CinemaHeader({ onLogout }: { onLogout?: () => void }) {
   const pathname = usePathname();
@@ -112,12 +112,13 @@ export function CinemaHeader({ onLogout }: { onLogout?: () => void }) {
 }
 
 export function CinemaFooter() {
-  return <footer className={styles.footer}><div className={styles.footerTop}><div><CinemaBrand/><p>African stories. Global stage.</p></div><div><span>Watch</span><Link href="/movies">Movies</Link><Link href="/series">Series</Link><Link href="/originals">Wanzami Originals</Link><Link href="/live">Wanzami Live</Link></div><div><span>Wanzami</span><Link href="/about">Our story</Link><Link href="/blog">The journal</Link><Link href="/creators">For filmmakers</Link><Link href="/contact">Get in touch</Link></div><div><span>Your corner</span><Link href="/mylist">My list</Link><Link href="/mymovies">My films</Link><Link href="/settings">Preferences</Link><Link href="/policy#faq">Help & questions</Link></div></div><div className={styles.footerBottom}><span>© {new Date().getFullYear()} Wanzami</span><div><Link href="/policy#privacy">Privacy</Link><Link href="/policy#terms">Terms</Link></div><span>Stream the stories. Feel the culture.</span></div></footer>;
+  return <footer className={styles.footer}><div className={styles.footerTop}><div><CinemaBrand href="https://www.wanzami.tv"/><p>African stories. Global stage.</p></div><div><span>Watch</span><Link href="https://www.wanzami.tv/movies">Movies</Link><Link href="https://www.wanzami.tv/series">Series</Link><Link href="https://www.wanzami.tv/originals">Wanzami Originals</Link><Link href="https://www.wanzami.tv/live">Wanzami Live</Link></div><div><span>Wanzami</span><Link href="https://www.wanzami.tv/about">Our story</Link><Link href="https://www.wanzami.tv/blog">The journal</Link><Link href="https://creator.wanzami.tv">For filmmakers</Link><Link href="https://www.wanzami.tv/contact">Get in touch</Link></div><div><span>Your corner</span><Link href="https://www.wanzami.tv/mylist">My list</Link><Link href="https://www.wanzami.tv/mymovies">My films</Link><Link href="https://www.wanzami.tv/settings">Preferences</Link><Link href="https://www.wanzami.tv/policy#faq">Help & questions</Link></div></div><div className={styles.footerBottom}><span>© {new Date().getFullYear()} Wanzami</span><div><Link href="https://www.wanzami.tv/policy#privacy">Privacy</Link><Link href="https://www.wanzami.tv/policy#terms">Terms</Link></div><span>Stream the stories. Feel the culture.</span></div></footer>;
 }
 
 export function CinemaFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const standalone = ['/login','/register','/forgot-password','/reset-password','/verify-email','/settings','/profiles','/onboarding'].includes(pathname);
+  if (['/login','/register','/onboarding','/verify-email','/forgot-password','/reset-password'].includes(pathname)) return <>{children}</>;
+  const standalone = ['/settings','/profiles'].includes(pathname);
   if (!standalone) return <>{children}</>;
   return <div className={styles.site}><CinemaHeader/><main id="main-content">{children}</main><CinemaFooter/></div>;
 }
