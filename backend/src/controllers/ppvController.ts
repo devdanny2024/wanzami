@@ -292,7 +292,7 @@ const resolveFlutterwaveCallbackUrl = (req: Request, txRef: string, titleId: num
 export const sendPpvThankYou = async (opts: {
   userEmail?: string | null;
   userName?: string | null;
-  title?: { id: bigint; name: string; posterUrl?: string | null } | null;
+  title?: { id: bigint; name: string; posterUrl?: string | null; thumbnailUrl?: string | null } | null;
   accessExpiresAt?: Date;
 }) => {
   if (!opts.userEmail || !opts.title || !opts.accessExpiresAt) return;
@@ -300,7 +300,7 @@ export const sendPpvThankYou = async (opts: {
     where: { isPpv: true, archived: false, id: { not: opts.title.id } },
     orderBy: { createdAt: "desc" },
     take: 3,
-    select: { id: true, name: true, posterUrl: true, ppvPriceNaira: true },
+    select: { id: true, name: true, posterUrl: true, thumbnailUrl: true, ppvPriceNaira: true },
   });
   const email = buildPpvThankYouEmail({
     userName: opts.userName ?? undefined,
@@ -309,6 +309,7 @@ export const sendPpvThankYou = async (opts: {
     recs: recs.map((r) => ({
       title: r.name,
       posterUrl: r.posterUrl,
+      thumbnailUrl: r.thumbnailUrl,
       priceNaira: r.ppvPriceNaira,
       url: `${frontendBase}/title/${r.id}`,
     })),

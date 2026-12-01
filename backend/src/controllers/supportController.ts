@@ -5,6 +5,8 @@ import type { AuthenticatedRequest } from "../middleware/auth.js";
 import { sendEmail } from "../utils/mailer.js";
 import { config } from "../config.js";
 import { enqueueEmailJob } from "../queues/emailQueue.js";
+import { supportReplyEmail, supportTicketEmail } from "../templates/supportEmailTemplate.js";
+import { emailSubject } from "../templates/cinemaEmail.js";
 
 // Keep Zod around for reply validation, but handle ticket creation
 // with more permissive, hand-rolled validation so we never block
@@ -56,11 +58,8 @@ export const createSupportTicket = async (req: AuthenticatedRequest, res: Respon
   // Fire-and-forget email notification to support.
   void sendEmail({
     to: config.supportEmail,
-    subject: `[Support] New ticket from ${email}`,
-    html: `<p><strong>From:</strong> ${email}</p>
-<p><strong>Subject:</strong> ${subject}</p>
-<p><strong>Message:</strong></p>
-<p>${message.replace(/\n/g, "<br/>")}</p>`,
+    subject: emailSubject(`[Support] New ticket from ${email}`),
+    html: supportTicketEmail({ email, subject, message, adminOrigin: config.adminAppOrigin }),
   }).catch(() => {});
 
   return res.status(201).json({
@@ -248,9 +247,8 @@ export const addSupportTicketReply = async (req: AuthenticatedRequest, res: Resp
   // Notify the customer that an admin has replied, best-effort.
   if (ticket.email) {
     void enqueueEmailJob("send", {
-      subject: `Re: ${ticket.subject}`,
-      html: `<p>Our support team has replied to your ticket:</p>
-<p>${message.replace(/\n/g, "<br/>")}</p>`,
+      subject: emailSubject(`Re: ${ticket.subject}`),
+      html: supportReplyEmail({ subject: ticket.subject, message }),
       recipients: [{ email: ticket.email, name: ticket.email }],
     }).then((result) => {
       if (!result.ok) {

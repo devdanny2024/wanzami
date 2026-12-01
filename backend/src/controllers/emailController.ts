@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import crypto from "crypto";
 import { sendEmail } from "../utils/mailer.js";
+import { personaliseEmailHtml } from "../utils/emailContent.js";
 import { enqueueEmailJob, emailQueue } from "../queues/emailQueue.js";
 import { prisma } from "../prisma.js";
 import { buildPlatformRefreshEmailTemplate } from "../templates/platformRefreshEmailTemplate.js";
@@ -43,10 +44,7 @@ const dedupeRecipients = (recipients: Recipient[]) => {
   return Array.from(map.values());
 };
 
-const renderTemplate = (html: string, recipient: Recipient) =>
-  html
-    .replace(/{{\s*name\s*}}/gi, recipient.name ?? "Subscriber")
-    .replace(/{{\s*email\s*}}/gi, recipient.email);
+const renderTemplate = personaliseEmailHtml;
 
 const sendBatch = async (recipients: Recipient[], subject: string, html: string) => {
   const results = await Promise.allSettled(
@@ -565,7 +563,7 @@ export const sendNewUserPromoEmails = async (req: Request, res: Response) => {
       where: { isPpv: true, archived: false },
       orderBy: { createdAt: "desc" },
       take: 6,
-      select: { id: true, name: true, posterUrl: true, ppvPriceNaira: true },
+      select: { id: true, name: true, posterUrl: true, thumbnailUrl: true, ppvPriceNaira: true },
     }),
   ]);
 

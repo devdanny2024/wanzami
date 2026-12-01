@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { config } from "../config.js";
+import { emailPlainText } from "./emailContent.js";
 
 const host = process.env.SMTP_HOST;
 const port = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587;
@@ -49,7 +50,7 @@ export const sendEmail = async (options: {
       to: options.to,
       subject: options.subject,
       html: options.html,
-      text: options.text,
+      text: options.text ?? emailPlainText(options.html),
       replyTo: options.replyTo,
       inReplyTo: options.inReplyTo,
       references: options.references,

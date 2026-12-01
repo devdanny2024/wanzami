@@ -1,6 +1,7 @@
 import { Worker, Job } from "bullmq";
 import { sendEmail } from "../utils/mailer.js";
 import { createRedisConnection } from "../queues/redisClient.js";
+import { personaliseEmailHtml } from "../utils/emailContent.js";
 
 const connection = createRedisConnection("emailWorker");
 
@@ -26,7 +27,7 @@ const worker = new Worker<EmailJobData>(
       const result = await sendEmail({
         to: r.email,
         subject,
-        html: html.replace(/{{\s*name\s*}}/gi, r.name ?? "Subscriber").replace(/{{\s*email\s*}}/gi, r.email),
+        html: personaliseEmailHtml(html, r),
       });
       if (result.ok) {
         queuedRecipients.push(r.email);
