@@ -27,6 +27,9 @@ const PROBE_TIMEOUT_MS = 8000;
 const SITE_URL = process.env.STATUS_SITE_URL ?? "https://www.wanzami.tv/";
 const API_URL = (process.env.STATUS_API_URL ?? "https://api.wanzami.tv").replace(/\/$/, "");
 
+/** "s3://any-bucket/vod/1/R1080.m3u8" -> "vod/1/R1080.m3u8". Mirrors how the player reads these. */
+export const keyFromAssetUrl = (url: string) => url.replace("s3://", "").split("/").slice(1).join("/");
+
 const OK: ProbeResult = { status: StatusLevel.OPERATIONAL };
 const down = (detail: string): ProbeResult => ({ status: StatusLevel.DOWN, detail });
 const degraded = (detail: string): ProbeResult => ({ status: StatusLevel.DEGRADED, detail });
@@ -96,9 +99,11 @@ export const COMPONENTS: StatusComponent[] = [
       });
       const sample = rotate(assets);
       if (!sample?.url) return degraded("no ready stream to test");
-      const m = /^s3:\/\/([^/]+)\/(.+)$/.exec(sample.url);
-      if (!m) return degraded("stream address not understood");
-      const object = await getObjectResponse(m[2], m[1]);
+      const key = keyFromAssetUrl(sample.url);
+      if (!key) return degraded("stream address not understood");
+      // The configured bucket, exactly like the player. The bucket named inside the address is
+      // ignored: most stored addresses still name an old bucket, yet those titles play fine.
+      const object = await getObjectResponse(key);
       const text = await (object.Body as { transformToString: () => Promise<string> }).transformToString();
       return text.startsWith("#EXTM3U") ? OK : down("stream manifest was not valid");
     },

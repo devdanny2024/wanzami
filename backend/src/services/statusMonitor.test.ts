@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../prisma.js";
-import { COMPONENTS, probeOne, runStatusChecks } from "./statusMonitor.js";
+import { COMPONENTS, probeOne, runStatusChecks, keyFromAssetUrl } from "./statusMonitor.js";
 import { dayStatus, overallFrom, uptimePercent } from "./statusReport.js";
 
 /* ---- pure verdicts ---- */
@@ -29,6 +29,12 @@ test("overall status: stale monitoring is never shown as green", () => {
 });
 
 /* ---- probes ---- */
+test("stream addresses are read like the player does: the bucket named in the address is ignored", () => {
+  assert.equal(keyFromAssetUrl("s3://wanzami-bucket-east/vod/67/R1080.m3u8"), "vod/67/R1080.m3u8");
+  assert.equal(keyFromAssetUrl("s3://wanzami-media/vod/172/master.m3u8"), "vod/172/master.m3u8");
+  assert.equal(keyFromAssetUrl("s3://only-a-bucket"), "");
+});
+
 const comp = (probe: () => Promise<any>, slowMs = 50) => ({ key: "t", name: "Test service", description: "", slowMs, probe });
 
 test("a slow success is degraded; a thrown error is down; a hung probe is down", async () => {
