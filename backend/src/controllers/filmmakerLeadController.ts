@@ -1,9 +1,11 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
+import { Prisma, LeadOutreachStatus } from "@prisma/client";
 import { prisma } from "../prisma.js";
 import { config } from "../config.js";
+import type { AuthenticatedRequest } from "../middleware/auth.js";
+import { auditLog } from "../utils/audit.js";
 
 const LeadSchema = z.object({
   name: z.string().trim().min(1).max(300),
@@ -105,6 +107,7 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const ListQuerySchema = z.object({
   contactType: z.enum(["EMAIL", "WHATSAPP"]).optional(),
   confidence: z.enum(["HIGH", "MEDIUM", "LOW"]).optional(),
+  outreachStatus: z.nativeEnum(LeadOutreachStatus).optional(),
   country: z.string().trim().length(2).optional(),
   search: z.string().trim().max(200).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -122,11 +125,12 @@ export const listFilmmakerLeads = async (req: Request, res: Response) => {
   if (!parsed.success) {
     return res.status(400).json({ message: "Invalid query", issues: parsed.error.issues });
   }
-  const { contactType, confidence, country, search, page, pageSize } = parsed.data;
+  const { contactType, confidence, outreachStatus, country, search, page, pageSize } = parsed.data;
 
   const where: Prisma.FilmmakerLeadWhereInput = {
     ...(contactType ? { contactType } : {}),
     ...(confidence ? { confidence } : {}),
+    ...(outreachStatus ? { outreachStatus } : {}),
     ...(country ? { country: country.toUpperCase() } : {}),
     ...(search
       ? {
@@ -164,7 +168,7 @@ export const listFilmmakerLeads = async (req: Request, res: Response) => {
     : 0;
 
   return res.status(200).json({
-    leads: rows.map((r) => ({ ...r, id: r.id.toString() })),
+    leads: rows.map(serializeLead),
     page,
     pageSize,
     total,
@@ -179,4 +183,206 @@ export const listFilmmakerLeads = async (req: Request, res: Response) => {
       addedLast7Days,
     },
   });
+};
+
+/* ------------------------------------------------------------------ *
+ * Manual WhatsApp outreach queue
+ *
+ * The product sends nothing. It hands a team member one lead at a time, opens
+ * WhatsApp with the message filled in, and records what the person did. Every
+ * message is sent by a human from their own WhatsApp, which keeps it personal
+ * and keeps the sending number from being flagged for automation.
+ * ------------------------------------------------------------------ */
+
+const CLAIM_TTL_MS = 30 * 60 * 1000;
+const DAILY_LIMIT = Math.max(1, Number(process.env.WHATSAPP_DAILY_LIMIT ?? 40) || 40);
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** Start of today in Lagos (UTC+1, no daylight saving), as a UTC instant. */
+const lagosDayStart = (now = Date.now()) => new Date(Math.floor((now + HOUR_MS) / DAY_MS) * DAY_MS - HOUR_MS);
+
+type LeadRow = Prisma.FilmmakerLeadGetPayload<object>;
+
+const serializeLead = (r: LeadRow) => ({
+  ...r,
+  id: r.id.toString(),
+  claimedById: r.claimedById?.toString() ?? null,
+  contactedById: r.contactedById?.toString() ?? null,
+});
+
+const CLOSED: LeadOutreachStatus[] = ["CONTACTED", "REPLIED", "NOT_INTERESTED", "DO_NOT_CONTACT", "WRONG_NUMBER"];
+
+/** NEW leads, plus claims that went stale because someone walked away. */
+const claimable = (): Prisma.FilmmakerLeadWhereInput => ({
+  contactType: "WHATSAPP",
+  OR: [
+    { outreachStatus: "NEW" },
+    { outreachStatus: "CLAIMED", claimedAt: { lt: new Date(Date.now() - CLAIM_TTL_MS) } },
+  ],
+});
+
+const currentClaim = (userId: bigint) =>
+  prisma.filmmakerLead.findFirst({
+    where: {
+      contactType: "WHATSAPP",
+      outreachStatus: "CLAIMED",
+      claimedById: userId,
+      claimedAt: { gte: new Date(Date.now() - CLAIM_TTL_MS) },
+    },
+  });
+
+const sentTodayFor = (userId: bigint) =>
+  prisma.filmmakerLead.count({
+    where: { contactType: "WHATSAPP", contactedById: userId, contactedAt: { gte: lagosDayStart() } },
+  });
+
+/** GET /api/admin/filmmaker-leads/whatsapp-queue */
+export const whatsappQueueStatus = async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.userId;
+  if (!userId) return res.status(401).json({ message: "Not signed in" });
+
+  const [sentToday, waiting, current, recent, byStatus] = await Promise.all([
+    sentTodayFor(userId),
+    prisma.filmmakerLead.count({ where: claimable() }),
+    currentClaim(userId),
+    prisma.filmmakerLead.findMany({
+      where: { contactType: "WHATSAPP", outreachStatus: { in: CLOSED } },
+      orderBy: [{ contactedAt: { sort: "desc", nulls: "last" } }, { id: "desc" }],
+      take: 25,
+    }),
+    prisma.filmmakerLead.groupBy({ by: ["outreachStatus"], where: { contactType: "WHATSAPP" }, _count: true }),
+  ]);
+
+  return res.status(200).json({
+    dailyLimit: DAILY_LIMIT,
+    sentToday,
+    remainingToday: Math.max(0, DAILY_LIMIT - sentToday),
+    waiting,
+    current: current ? serializeLead(current) : null,
+    recent: recent.map(serializeLead),
+    totals: Object.fromEntries(byStatus.map((r) => [r.outreachStatus, r._count])),
+  });
+};
+
+/** POST /api/admin/filmmaker-leads/whatsapp-queue/claim: take the next lead for yourself. */
+export const claimNextWhatsappLead = async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.userId;
+  if (!userId) return res.status(401).json({ message: "Not signed in" });
+
+  const existing = await currentClaim(userId);
+  if (existing) return res.status(200).json({ lead: serializeLead(existing) });
+
+  const sentToday = await sentTodayFor(userId);
+  if (sentToday >= DAILY_LIMIT) {
+    return res.status(429).json({
+      message: `Daily limit reached (${DAILY_LIMIT}). Pacing keeps the WhatsApp number in good standing. Come back tomorrow.`,
+      dailyLimit: DAILY_LIMIT,
+      sentToday,
+    });
+  }
+
+  // Best leads first (HIGH, then MEDIUM, then LOW follows the enum order), newest first within a grade.
+  // Another person can grab the same row between the read and the write, so the write is
+  // conditional and we simply try the next candidate if it lost the race.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = await prisma.filmmakerLead.findFirst({
+      where: claimable(),
+      orderBy: [{ confidence: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+    });
+    if (!candidate) return res.status(404).json({ message: "No WhatsApp leads are waiting." });
+
+    const won = await prisma.filmmakerLead.updateMany({
+      where: {
+        id: candidate.id,
+        OR: [
+          { outreachStatus: "NEW" },
+          { outreachStatus: "CLAIMED", claimedAt: { lt: new Date(Date.now() - CLAIM_TTL_MS) } },
+        ],
+      },
+      data: { outreachStatus: "CLAIMED", claimedById: userId, claimedAt: new Date() },
+    });
+    if (won.count === 1) {
+      const lead = await prisma.filmmakerLead.findUniqueOrThrow({ where: { id: candidate.id } });
+      return res.status(200).json({ lead: serializeLead(lead) });
+    }
+  }
+  return res.status(409).json({ message: "Leads are being picked up by others. Try again." });
+};
+
+const OutcomeSchema = z.object({
+  action: z.enum(["SENT", "REPLIED", "NOT_INTERESTED", "DO_NOT_CONTACT", "WRONG_NUMBER", "RELEASE"]),
+  note: z.string().trim().max(500).optional().nullable(),
+});
+
+/** POST /api/admin/filmmaker-leads/:id/outreach: record what happened with a lead. */
+export const recordLeadOutcome = async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.userId;
+  if (!userId) return res.status(401).json({ message: "Not signed in" });
+
+  let id: bigint;
+  try {
+    id = BigInt(req.params.id);
+  } catch {
+    return res.status(400).json({ message: "Invalid lead id" });
+  }
+  const parsed = OutcomeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Invalid payload", issues: parsed.error.issues });
+  const { action, note } = parsed.data;
+
+  const lead = await prisma.filmmakerLead.findUnique({ where: { id } });
+  if (!lead) return res.status(404).json({ message: "Lead not found" });
+
+  const mine = lead.outreachStatus === "CLAIMED" && lead.claimedById === userId;
+  const clearClaim = { claimedById: null, claimedAt: null };
+  const noteData = note ? { outreachNote: note } : {};
+  let where: Prisma.FilmmakerLeadWhereInput = { id };
+  let data: Prisma.FilmmakerLeadUpdateManyMutationInput & Prisma.FilmmakerLeadUncheckedUpdateManyInput;
+
+  switch (action) {
+    case "SENT": {
+      if (!mine) return res.status(409).json({ message: "This lead is not claimed by you." });
+      const me = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+      where = { id, outreachStatus: "CLAIMED", claimedById: userId };
+      data = {
+        outreachStatus: "CONTACTED", contactedAt: new Date(), contactedById: userId,
+        contactedByName: me?.name ?? null, ...clearClaim, ...noteData,
+      };
+      break;
+    }
+    case "RELEASE":
+      if (!mine) return res.status(409).json({ message: "This lead is not claimed by you." });
+      where = { id, outreachStatus: "CLAIMED", claimedById: userId };
+      data = { outreachStatus: "NEW", ...clearClaim };
+      break;
+    case "REPLIED":
+      if (lead.outreachStatus !== "CONTACTED" && lead.outreachStatus !== "REPLIED") {
+        return res.status(409).json({ message: "Only a contacted lead can be marked as replied." });
+      }
+      where = { id, outreachStatus: { in: ["CONTACTED", "REPLIED"] } };
+      data = { outreachStatus: "REPLIED", ...noteData };
+      break;
+    default: {
+      // NOT_INTERESTED, DO_NOT_CONTACT, WRONG_NUMBER: from your own claim, or after contact.
+      const allowed = mine || lead.outreachStatus === "CONTACTED" || lead.outreachStatus === "REPLIED";
+      if (!allowed) return res.status(409).json({ message: "This lead is not open for that change." });
+      where = { id, outreachStatus: { in: ["CLAIMED", "CONTACTED", "REPLIED"] } };
+      data = { outreachStatus: action, ...clearClaim, ...noteData };
+    }
+  }
+
+  const done = await prisma.filmmakerLead.updateMany({ where, data });
+  if (done.count !== 1) return res.status(409).json({ message: "The lead changed while you were working. Reload and retry." });
+
+  // Someone who asked us to stop is off every list: their other contacts for the same channel too.
+  if (action === "DO_NOT_CONTACT" && lead.siteUrl) {
+    await prisma.filmmakerLead.updateMany({
+      where: { siteUrl: lead.siteUrl, id: { not: id }, outreachStatus: { in: ["NEW", "CLAIMED"] } },
+      data: { outreachStatus: "DO_NOT_CONTACT", ...clearClaim },
+    });
+  }
+
+  void auditLog({ userId, action: "LEAD_OUTREACH_" + action, resource: id.toString(), detail: { contactType: lead.contactType } });
+  const updated = await prisma.filmmakerLead.findUniqueOrThrow({ where: { id } });
+  return res.status(200).json({ lead: serializeLead(updated) });
 };

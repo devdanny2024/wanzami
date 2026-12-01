@@ -20,6 +20,7 @@ import {
   UserCheck,
   Contact,
   Compass,
+  Send,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,6 +54,7 @@ export const navGroups: NavGroup[] = [
       { id: "creatorhub", label: "Creator Hub", icon: Clapperboard },
       { id: "creatorapplications", label: "Creator Submissions", icon: UserCheck },
       { id: "filmmakerleads", label: "Filmmaker Leads", icon: Contact },
+      { id: "whatsappoutreach", label: "WhatsApp Outreach", icon: Send },
       { id: "blog", label: "Blog", icon: FileText },
     ],
   },
@@ -85,6 +87,7 @@ export const navGroups: NavGroup[] = [
       { id: "team", label: "Team", icon: ShieldQuestion },
       { id: "email", label: "Email Service", icon: Mail },
       { id: "processes", label: "Processes", icon: Activity },
+      { id: "status", label: "Status", icon: Activity },
       { id: "logs", label: "Logs", icon: Bug },
       { id: "settings", label: "Settings", icon: Settings },
     ],

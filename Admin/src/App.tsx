@@ -26,6 +26,8 @@ import { CreatorSubmissions } from './components/CreatorSubmissions';
 import { FilmmakerLeads } from './components/FilmmakerLeads';
 import { FilmmakerOutreach } from './components/FilmmakerOutreach';
 import { MailSuite } from './components/MailSuite';
+import { StatusAdmin } from './components/StatusAdmin';
+import { WhatsAppQueue } from './components/WhatsAppQueue';
 import { LiveStudio } from './components/LiveStudio';
 import { CommandPalette } from './components/CommandPalette';
 import { findNav } from './lib/nav';
@@ -216,6 +218,8 @@ function AppContent() {
         return <PushNotifications />;
       case 'support':
         return <SupportTickets />;
+      case 'status':
+        return <StatusAdmin />;
       case 'processes':
         return <ProcessManagement />;
       case 'livestudio':
@@ -230,6 +234,8 @@ function AppContent() {
         return <FilmmakerOutreach />;
       case 'mailsuite':
         return <MailSuite />;
+      case 'whatsappoutreach':
+        return <WhatsAppQueue />;
       default:
         return <Dashboard />;
     }

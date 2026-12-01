@@ -18,6 +18,7 @@ type Lead = {
   scrapedAt: string | null;
   createdAt: string;
   outreach?: { status: string; variantId: string; sentAt: string | null } | null;
+  outreachStatus?: string;
 };
 
 type Facets = {
@@ -184,6 +185,15 @@ export function FilmmakerLeads() {
       cell: (l) => <CsTag label={l.verification} tone={verificationTone(l.verification)} />,
     },
     { key: "source", header: "Found via", cell: (l) => l.contactSource },
+    {
+      key: "whatsapp",
+      header: "WhatsApp",
+      cell: (l) => {
+        if (l.contactType !== "WHATSAPP") return "—";
+        const s = l.outreachStatus ?? "NEW";
+        return <CsTag label={s.replace(/_/g, " ")} tone={s === "REPLIED" ? "good" : s === "DO_NOT_CONTACT" || s === "WRONG_NUMBER" ? "bad" : s === "NEW" ? "neutral" : "pending"} />;
+      },
+    },
   ];
 
   const filterButton = (active: boolean, label: string, onClick: () => void, count?: number) => (
