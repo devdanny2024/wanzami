@@ -2,3 +2,8 @@
 @keyframes spin{to{transform:rotate(360deg)}}@media(max-width:700px){.header{padding:25px 22px}.header>div{gap:18px;font-size:13px}.header>div>a{display:none}.brand img{width:24px;height:24px}.brand span{font-size:29px}.main{padding:50px 22px}.subtitle{margin-bottom:34px}.grid{gap:24px 20px;max-width:400px}.profile{width:calc(50% - 12px);max-width:172px}.avatar{width:100%;height:auto;aspect-ratio:1;border-radius:18px}.footer{margin-inline:22px;font-size:11px}.editor{padding:24px!important;border-radius:14px!important;max-height:calc(100svh - 24px)}.editorHeading [data-slot=dialog-title]{font-size:26px}.avatarChoices>div{gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.avatarChoices button>span{font-size:14px}.preview{width:72px;height:72px}.editorIdentity strong{font-size:19px}.editorActions{flex-wrap:wrap}.removeButton{flex-basis:100%;text-align:left;margin-bottom:4px}.editor .primary,.editor .secondary{flex:1}.kids small{font-size:12px}.editorForm{gap:20px}}@media(prefers-reduced-motion:reduce){.page *,.editor *{animation:none!important;transition:none!important}}
 
 .editorActions{position:sticky;bottom:0;z-index:2;background:#14171c;padding-top:16px;padding-bottom:4px;border-top:1px solid #ffffff18}
+
+.avatarChoices button>.choicePortrait{display:block;position:relative;aspect-ratio:1;overflow:hidden;border:2px solid transparent;border-radius:10px;margin:0;min-height:0}
+.avatarChoices button[aria-pressed=true]>.choicePortrait{border-color:#fd7e14}
+.avatarChoices button:hover>.choicePortrait{border-color:#fd7e14a0}
+.avatarChoices button>.choiceName{display:block;font-size:14px;line-height:1.4;min-height:40px;white-space:normal;margin-top:7px}
