@@ -52,6 +52,12 @@ html{background:#0c0d0f;color-scheme:dark;scroll-padding-top:100px}
 .cinema-live .cinema-detail-image .text-cs-paper{color:#f4f2ed}
 .cinema-live .cinema-detail-image button{border-width:1px;border-radius:4px;font-family:Inter,sans-serif;letter-spacing:0;text-transform:none;transform:none}
 .cinema-live .cinema-detail-image button.bg-cs-rust{color:#211608}
+.cinema-live .cinema-title-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-top:16px;width:min(720px,90vw)}
+.cinema-live .cinema-title-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;height:auto;padding:14px 24px;max-width:100%;line-height:1.5;white-space:normal;border:1px solid #ffffff38;flex-shrink:0}
+.cinema-live .cinema-title-actions>button:not(.bg-cs-rust){background:#ffffff09}
+.cinema-live .cinema-title-actions>button:not(.bg-cs-rust):hover{background:#ffffff18}
+.cinema-live .cinema-title-actions>button>svg{width:20px;height:20px;flex-shrink:0}
+.cinema-live .cinema-title-actions>button[data-icon-action]{width:52px;height:52px;padding:14px}
 .cinema-live .cinema-detail-image .inline-block.bg-brand{font-size:12px;letter-spacing:.05em;transform:none!important;border-radius:3px;padding:6px 10px;background:#ffffff12;color:#f2e5cc}
 .cinema-live .cinema-detail-image .bg-gradient-to-r{background:linear-gradient(90deg,#0b0d10f5,#0b0d1099 45%,#0b0d1008 90%)}
 .cinema-live .cinema-detail-image .bg-gradient-to-t{background:linear-gradient(0deg,#0c0d0f,#0c0d0f20 65%,#0c0d0f55)}
@@ -75,5 +81,6 @@ html{background:#0c0d0f;color-scheme:dark;scroll-padding-top:100px}
 .cinema-live .cinema-detail-image .bg-gradient-to-t{background:linear-gradient(0deg,#0c0d0f 32%,#0c0d0fb0 60%,#0c0d0f10 90%)}
 .cinema-live .cinema-detail-image .bg-gradient-to-r{background:linear-gradient(0deg,#0c0d0f55,transparent 85%)}
 .cinema-live .cinema-detail-image button{font-size:14px;min-height:47px;padding-left:16px;padding-right:16px}
+.cinema-live .cinema-title-actions{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.cinema-live *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

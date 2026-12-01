@@ -238,7 +238,7 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
-                className="flex flex-wrap gap-3 pt-2"
+                className="cinema-title-actions flex flex-wrap gap-3 pt-2"
               >
                 {isComingSoon(movie) ? (
                   <div className={`${hardBtn} border-cs-paper text-cs-paper`}>
@@ -287,6 +287,9 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
 
                 <button
                   onClick={handleLikeToggle}
+                  aria-label={liked ? 'Unlike this film' : 'Like this film'}
+                  aria-pressed={liked}
+                  data-icon-action
                   className={`${hardIconBtn} ${
                     liked ? 'bg-cs-rust border-cs-rust text-cs-paper' : 'border-cs-paper text-cs-paper hover:bg-cs-paper hover:text-cs-ink'
                   }`}
@@ -296,6 +299,8 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
 
                 <button
                   onClick={handleShare}
+                  aria-label="Share this film"
+                  data-icon-action
                   className={`${hardIconBtn} border-cs-paper text-cs-paper hover:bg-cs-paper hover:text-cs-ink`}
                 >
                   <Share2 className="w-5 h-5" />
