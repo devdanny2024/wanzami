@@ -22,6 +22,10 @@ import {
   getObjectResponse,
   presignGetObject,
 } from "../upload/s3.js";
+import { LANGUAGE_SLUGS, parseLanguages } from "../utils/discoverTaxonomy.js";
+import { assistanceSchema, missingDeliveryRequirements } from "../services/creatorDelivery.js";
+import { sendEmail } from "../utils/mailer.js";
+import { cinemaEmail, emailButton, emailParagraph, emailSubject, escapeEmailHtml } from "../templates/cinemaEmail.js";
 import type { CreatorNotificationType } from "@prisma/client";
 
 import { approvalSchema, approveCreatorFilm, FilmReviewError, RIGHTS_DOCUMENT_KINDS, creatorRenditions } from "../services/creatorFilmReview.js";
@@ -434,6 +438,14 @@ const formatSubmission = (s: CreatorSubmission & {
   categoryReviewedAt: s.categoryReviewedAt,
   publicationStatus: s.linkedTitle && !s.linkedTitle.archived && !s.linkedTitle.pendingReview ? "LIVE" : s.linkedTitle?.uploadJobs?.[0]?.status ?? (s.linkedTitleId ? "PENDING" : null),
   posterUrl: s.posterUrl,
+  thumbnailUrl: s.thumbnailUrl,
+  requirementsVersion: s.requirementsVersion,
+  deliveryMethod: s.deliveryMethod,
+  assistanceRequestedAt: s.assistanceRequestedAt,
+  assistanceStatus: s.assistanceStatus,
+  assistanceContact: s.assistanceContact,
+  assistanceNote: s.assistanceNote,
+  assistanceLinks: s.assistanceLinks,
   rightsDeclared: s.rightsDeclared,
   rightsDeclaredName: s.rightsDeclaredName,
   rightsDeclaredAt: s.rightsDeclaredAt,
@@ -502,6 +514,7 @@ export const getCreatorSubmission = async (req: CreatorAuthenticatedRequest, res
 };
 
 const createDraftSchema = z.object({
+  deliveryMethod: z.enum(["DIRECT", "ASSISTED"]).default("DIRECT"),
   title: z.string().trim().min(1).max(200),
 });
 
@@ -516,7 +529,7 @@ export const createDraftSubmission = async (req: CreatorAuthenticatedRequest, re
 
   try {
     const submission = await prisma.creatorSubmission.create({
-      data: { creatorId, title: parsed.data.title },
+      data: { creatorId, title: parsed.data.title, deliveryMethod: parsed.data.deliveryMethod, requirementsVersion: 2 },
       include: { documents: true },
     });
     return res.status(201).json(formatSubmission(submission));
@@ -527,6 +540,8 @@ export const createDraftSubmission = async (req: CreatorAuthenticatedRequest, re
 };
 
 const updateDraftSchema = z.object({
+  deliveryMethod: z.enum(["DIRECT", "ASSISTED"]).optional(),
+  languages: z.array(z.enum(LANGUAGE_SLUGS)).max(11).optional(),
   title: z.string().trim().min(1).max(200).optional(),
   synopsis: z.string().trim().max(2000).optional().or(z.literal("")),
   genres: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
@@ -535,7 +550,7 @@ const updateDraftSchema = z.object({
   language: z.string().trim().max(40).optional().or(z.literal("")),
   maturityRating: z.string().trim().max(20).optional().or(z.literal("")),
   runtimeMinutes: z.number().int().positive().max(1000).optional(),
-  releaseDate: z.string().trim().optional().or(z.literal("")),
+  releaseDate: z.string().trim().refine(v => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)), "Use a valid date").optional(),
   suggestedPpvPriceNaira: z.number().int().nonnegative().max(1000000).optional(),
   rightsDeclared: z.boolean().optional(),
   rightsDeclaredName: z.string().trim().max(200).optional().or(z.literal("")),
@@ -561,12 +576,15 @@ export const updateDraftSubmission = async (req: CreatorAuthenticatedRequest, re
     const updated = await prisma.creatorSubmission.update({
       where: { id, status: "DRAFT" },
       data: {
+        requirementsVersion: 2,
+        ...(p.deliveryMethod !== undefined ? { deliveryMethod: p.deliveryMethod, ...(p.deliveryMethod === "DIRECT" && submission.assistanceRequestedAt ? { assistanceStatus: "CANCELLED" } : {}) } : {}),
         ...(p.title !== undefined ? { title: p.title } : {}),
         ...(p.synopsis !== undefined ? { synopsis: p.synopsis || null } : {}),
         ...(p.genres !== undefined ? { genres: p.genres } : {}),
         ...(p.cast !== undefined ? { cast: p.cast } : {}),
         ...(p.crew !== undefined ? { crew: p.crew } : {}),
         ...(p.language !== undefined ? { language: p.language || null } : {}),
+        ...(p.languages !== undefined ? { languages: parseLanguages(p.languages).values } : {}),
         ...(p.maturityRating !== undefined ? { maturityRating: p.maturityRating || null } : {}),
         ...(p.runtimeMinutes !== undefined ? { runtimeMinutes: p.runtimeMinutes } : {}),
         ...(p.releaseDate !== undefined ? { releaseDate: p.releaseDate ? new Date(p.releaseDate) : null } : {}),
@@ -623,6 +641,7 @@ const startAssetUpload = (prefix: "creator-submissions" | "creator-trailers", ke
 
     const parsed = startUploadSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ errors: parsed.error.flatten() });
+    if (keyField === "trailerKey" && parsed.data.contentType !== "video/mp4") return res.status(400).json({ message: "Use an MP4 trailer with H.264 video and AAC audio" });
 
     try {
       const key = `${prefix}/${creatorId}/${Date.now()}-${crypto.randomUUID()}`;
@@ -719,7 +738,7 @@ const completeAssetUpload = (keyField: "fileKey" | "trailerKey", uploadIdField: 
 export const completeMasterUpload = completeAssetUpload("fileKey", "uploadId");
 export const completeTrailerUpload = completeAssetUpload("trailerKey", "trailerUploadId");
 
-export const uploadSubmissionPoster = async (req: CreatorAuthenticatedRequest, res: Response) => {
+const uploadSubmissionImage = (field: "posterUrl" | "thumbnailUrl") => async (req: CreatorAuthenticatedRequest, res: Response) => {
   const creatorId = req.creator?.creatorId;
   if (!creatorId) return res.status(401).json({ message: "Unauthorized" });
   const id = req.params.id ? BigInt(req.params.id) : null;
@@ -734,21 +753,24 @@ export const uploadSubmissionPoster = async (req: CreatorAuthenticatedRequest, r
     return res.status(400).json({ message: "Request body must be the file bytes" });
   }
   const contentType = req.get("content-type") || "application/octet-stream";
-  if (!contentType.startsWith("image/")) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
     return res.status(400).json({ message: "Only image uploads are supported here" });
   }
 
-  const key = `creator-posters/${creatorId}/${Date.now()}-${crypto.randomUUID()}`;
+  const key = `creator-artwork/${creatorId}/${Date.now()}-${crypto.randomUUID()}`;
   try {
     await putObjectBuffer(key, body, contentType);
-    const posterUrl = publicUrlFor(key);
-    await prisma.creatorSubmission.update({ where: { id, status: "DRAFT" }, data: { posterUrl } });
-    return res.json({ posterUrl });
+    const imageUrl = publicUrlFor(key);
+    await prisma.creatorSubmission.update({ where: { id, status: "DRAFT" }, data: { [field]: imageUrl } });
+    return res.json({ [field]: imageUrl });
   } catch (err: any) {
     console.error("uploadSubmissionPoster error", err);
     return res.status(500).json({ message: "Failed to upload poster", error: err?.message });
   }
 };
+
+export const uploadSubmissionPoster = uploadSubmissionImage("posterUrl");
+export const uploadSubmissionStill = uploadSubmissionImage("thumbnailUrl");
 
 export const uploadSubmissionDocument = async (req: CreatorAuthenticatedRequest, res: Response) => {
   const creatorId = req.creator?.creatorId;
@@ -829,14 +851,7 @@ export const submitSubmissionForReview = async (req: CreatorAuthenticatedRequest
     return res.status(409).json({ message: "This submission has already been submitted" });
   }
 
-  const missing: string[] = [];
-  if (!submission.synopsis) missing.push("synopsis");
-  if (!submission.fileKey || !submission.masterUploadedAt) missing.push("completed master film upload");
-  if (!submission.posterUrl) missing.push("film artwork");
-  if (!submission.language) missing.push("spoken language");
-  if (!submission.genres.length) missing.push("genre");
-  if (!submission.rightsDeclared || !submission.rightsDeclaredName) missing.push("rights declaration");
-  if (!submission.documents.some(d => RIGHTS_DOCUMENT_KINDS.includes(d.kind))) missing.push("copyright or distribution rights evidence (ID alone is insufficient)");
+  const missing = missingDeliveryRequirements(submission);
   if (missing.length) {
     return res.status(400).json({ message: `Missing before you can submit: ${missing.join(", ")}` });
   }
@@ -844,10 +859,12 @@ export const submitSubmissionForReview = async (req: CreatorAuthenticatedRequest
   try {
     const object = await headObject(submission.fileKey!);
     if (!object.ContentLength) throw new Error("Empty upload");
-  } catch { return res.status(409).json({ message: "Master film upload cannot be verified. Please upload it again." }); }
+    const trailer = await headObject(submission.trailerKey!);
+    if (!trailer.ContentLength) throw new Error("Empty trailer");
+  } catch { return res.status(409).json({ message: "Film or trailer upload cannot be verified. Check the completed uploads before retrying." }); }
   const changed = await prisma.creatorSubmission.updateMany({
     where: { id, status: "DRAFT", updatedAt: submission.updatedAt },
-    data: { status: "SUBMITTED", submittedAt: new Date() },
+    data: { status: "SUBMITTED", submittedAt: new Date(), requirementsVersion: 2 },
   });
   if (!changed.count) return res.status(409).json({ message: "Submission changed. Refresh and check it before submitting again." });
   const updated = await prisma.creatorSubmission.findUniqueOrThrow({ where: { id }, include: { documents: true } });
@@ -1083,9 +1100,9 @@ export const getPublicCreatorForTitle = async (req: Request, res: Response) => {
 export const listSubmissionsForReview = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const status = typeof req.query.status === "string" ? req.query.status : undefined;
-    if (status && !["SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED"].includes(status)) return res.status(400).json({ message: "Invalid review status" });
+    if (status && !["ASSISTANCE", "SUBMITTED", "IN_REVIEW", "APPROVED", "REJECTED"].includes(status)) return res.status(400).json({ message: "Invalid review status" });
     const submissions = await prisma.creatorSubmission.findMany({
-      where: status ? { status: status as any } : { status: { not: "DRAFT" } },
+      where: status === "ASSISTANCE" ? { status: "DRAFT", deliveryMethod: "ASSISTED", assistanceStatus: { in: ["REQUESTED", "WORKING"] } } : status ? { status: status as any } : { OR: [{ status: { not: "DRAFT" } }, { assistanceStatus: { in: ["REQUESTED", "WORKING"] } }] },
       orderBy: { createdAt: "desc" },
       include: {
         creator: { select: { id: true, name: true, email: true, bio: true, reelUrl: true } },
@@ -1127,6 +1144,10 @@ export const approveSubmission = async (req: AuthenticatedRequest, res: Response
   try {
     const current = await prisma.creatorSubmission.findUnique({ where: { id } });
     if (!current?.fileKey || !current.masterUploadedAt) throw new FilmReviewError(409, "Master film upload is incomplete");
+    if (current.requirementsVersion >= 2) {
+      if (!current.trailerKey || !current.trailerUploadedAt || !current.thumbnailUrl) throw new FilmReviewError(409, "Trailer and landscape still are required");
+      if (!(await headObject(current.trailerKey)).ContentLength) throw new FilmReviewError(409, "Trailer file is empty");
+    }
     const object = await headObject(current.fileKey);
     if (!object.ContentLength) throw new FilmReviewError(409, "Master film file is empty");
     const result = await prisma.$transaction(tx => approveCreatorFilm(tx, id, req.user!.userId, parsed.data, object.ContentLength!));
@@ -1151,7 +1172,7 @@ export const getSubmissionReviewAsset = async (req: AuthenticatedRequest, res: R
   const id = /^\d+$/.test(req.params.id || "") ? BigInt(req.params.id) : null;
   if (!id) return res.status(400).json({ message: "Invalid submission" });
   const s = await prisma.creatorSubmission.findUnique({ where: { id } });
-  if (!s || s.status === "DRAFT") return res.status(404).json({ message: "Submission not found" });
+  if (!s || (s.status === "DRAFT" && !s.assistanceRequestedAt)) return res.status(404).json({ message: "Submission not found" });
   const key = req.query.kind === "trailer" ? (s.trailerUploadedAt ? s.trailerKey : null) : (s.masterUploadedAt ? s.fileKey : null);
   if (!key) return res.status(409).json({ message: "Completed asset unavailable" });
   res.set("Cache-Control", "private, no-store");
@@ -1160,7 +1181,7 @@ export const getSubmissionReviewAsset = async (req: AuthenticatedRequest, res: R
 
 export const getSubmissionReviewDocument = async (req: AuthenticatedRequest, res: Response) => {
   if (!/^\d+$/.test(req.params.id || "") || !/^\d+$/.test(req.params.docId || "")) return res.status(400).json({ message: "Invalid document" });
-  const d = await prisma.creatorDocument.findFirst({ where: { id: BigInt(req.params.docId), submissionId: BigInt(req.params.id), submission: { status: { not: "DRAFT" } } } });
+  const d = await prisma.creatorDocument.findFirst({ where: { id: BigInt(req.params.docId), submissionId: BigInt(req.params.id), submission: { OR: [{ status: { not: "DRAFT" } }, { assistanceRequestedAt: { not: null } }] } } });
   if (!d) return res.status(404).json({ message: "Document not found" });
   try {
     const object = await getObjectResponse(d.fileKey);
@@ -1270,4 +1291,43 @@ export const createCreatorPayoutAdmin = async (req: AuthenticatedRequest, res: R
     console.error("createCreatorPayoutAdmin error:", err);
     return res.status(500).json({ message: "Internal server error" });
   }
+};
+
+// A help request is an intake, not a review or permission to publish. Shared
+// links stay private and are never fetched automatically by the API.
+export const requestUploadAssistance = async (req: CreatorAuthenticatedRequest, res: Response) => {
+  if (!req.creator || !/^\d+$/.test(req.params.id || "")) return res.status(400).json({ message: "Invalid request" });
+  const id = BigInt(req.params.id);
+  const parsed = assistanceSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message, errors: parsed.error.flatten() });
+  const s = await requireOwnedDraft(req.creator.creatorId, id);
+  if (!s || s.status !== "DRAFT") return res.status(409).json({ message: "Only your editable draft can request help" });
+  const p = parsed.data, first = !s.assistanceRequestedAt || s.assistanceStatus === "CANCELLED";
+  const changed = await prisma.creatorSubmission.updateMany({ where: { id, creatorId: req.creator.creatorId, status: "DRAFT", updatedAt: s.updatedAt }, data: {
+    deliveryMethod: "ASSISTED", assistanceRequestedAt: s.assistanceRequestedAt || new Date(), assistanceStatus: first ? "REQUESTED" : s.assistanceStatus,
+    assistanceContact: `${p.contactMethod}: ${p.contact || req.creator.email}`, assistanceNote: p.note, assistanceLinks: p.links,
+  } });
+  if (!changed.count) return res.status(409).json({ message: "Draft changed. Refresh before requesting help again." });
+  if (first) {
+    await sendEmail({ to: config.supportEmail, subject: emailSubject(`Upload help requested: ${s.title}`), html: cinemaEmail({
+      title: "Creator upload assistance", label: "Creator Hub", heading: "Help a story reach the screen.", preheader: `A creator requested upload help for ${s.title}.`, homeUrl: config.adminAppOrigin,
+      bodyHtml: emailParagraph(`A creator requested assistance preparing <strong>${escapeEmailHtml(s.title)}</strong>. Contact: ${escapeEmailHtml(p.contact || req.creator.email)} (${p.contactMethod}).`) + emailParagraph("Open Creator submissions and choose Upload help to view the private sharing links and delivery checklist.") + emailButton("Open creator submissions", config.adminAppOrigin + "/#creatorapplications"), footerNote: "Internal Wanzami team notification. The film still requires Film KYC, category review and publication approval.",
+    }) });
+  }
+  return res.json(formatSubmission((await requireOwnedDraft(req.creator.creatorId, id))!));
+};
+
+// These routes are mounted behind staff authentication + creator/movie
+// management permissions. Delegation is scoped to this requested draft only;
+// staff cannot make the creator’s rights declaration or modify a reviewed film.
+export const assistCreatorDraft = (handler: (req: CreatorAuthenticatedRequest, res: Response) => Promise<unknown>) => async (req: AuthenticatedRequest, res: Response) => {
+  if (!req.user || !/^\d+$/.test(req.params.id || "")) return res.status(400).json({ message: "Invalid submission" });
+  const s = await prisma.creatorSubmission.findUnique({ where: { id: BigInt(req.params.id) }, include: { creator: true } });
+  if (!s || s.status !== "DRAFT" || s.deliveryMethod !== "ASSISTED" || !s.assistanceRequestedAt || !["REQUESTED", "WORKING"].includes(s.assistanceStatus || "") || s.creator.status !== "ACTIVE") return res.status(409).json({ message: "This draft is not awaiting team upload assistance" });
+  if (req.body && !Buffer.isBuffer(req.body) && ["rightsDeclared", "rightsDeclaredName", "deliveryMethod"].some(key => key in req.body)) return res.status(400).json({ message: "Only the creator can make the rights declaration or choose a delivery method" });
+  const changed = await prisma.creatorSubmission.updateMany({ where: { id: s.id, status: "DRAFT", deliveryMethod: "ASSISTED" }, data: { assistanceStatus: "WORKING", assistanceHandledBy: req.user.userId } });
+  if (!changed.count) return res.status(409).json({ message: "Submission changed. Refresh before continuing." });
+  const actor = req as AuthenticatedRequest & CreatorAuthenticatedRequest;
+  actor.creator = { creatorId: s.creatorId, email: s.creator.email };
+  return handler(actor, res);
 };

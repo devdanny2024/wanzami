@@ -24,6 +24,9 @@ import {
   getTrailerPartUrls,
   completeTrailerUpload,
   uploadSubmissionPoster,
+  uploadSubmissionStill,
+  requestUploadAssistance,
+  assistCreatorDraft,
   uploadSubmissionDocument,
   deleteSubmissionDocument,
   submitSubmissionForReview,
@@ -93,6 +96,19 @@ router.post("/creators/submissions/:id/trailer/complete", requireCreatorAuth, co
 router.post("/creators/submissions/:id/poster", requireCreatorAuth, rawUpload, uploadSubmissionPoster);
 router.post("/creators/submissions/:id/documents", requireCreatorAuth, rawUpload, uploadSubmissionDocument);
 router.delete("/creators/submissions/:id/documents/:docId", requireCreatorAuth, deleteSubmissionDocument);
+
+router.post("/creators/submissions/:id/still", requireCreatorAuth, rawUpload, uploadSubmissionStill);
+router.post("/creators/submissions/:id/assistance", requireCreatorAuth, requestUploadAssistance);
+const staffDelivery = [requireAuth, requireAdmin, canManageCreators, requirePermission(Permission.MOVIES_MANAGE)];
+router.patch("/admin/creators/submissions/:id/prepare", ...staffDelivery, assistCreatorDraft(updateDraftSubmission));
+router.post("/admin/creators/submissions/:id/prepare/submit", ...staffDelivery, assistCreatorDraft(submitSubmissionForReview));
+for (const [kind, start, parts, complete] of [["master", startMasterUpload, getMasterPartUrls, completeMasterUpload], ["trailer", startTrailerUpload, getTrailerPartUrls, completeTrailerUpload]] as const) {
+  router.post(`/admin/creators/submissions/:id/${kind}/start`, ...staffDelivery, assistCreatorDraft(start));
+  router.post(`/admin/creators/submissions/:id/${kind}/parts`, ...staffDelivery, assistCreatorDraft(parts));
+  router.post(`/admin/creators/submissions/:id/${kind}/complete`, ...staffDelivery, assistCreatorDraft(complete));
+}
+router.post("/admin/creators/submissions/:id/poster", ...staffDelivery, rawUpload, assistCreatorDraft(uploadSubmissionPoster));
+router.post("/admin/creators/submissions/:id/still", ...staffDelivery, rawUpload, assistCreatorDraft(uploadSubmissionStill));
 
 // Admin: submission review queue — the only approval gate.
 router.get("/admin/creators/submissions", requireAuth, requireAdmin, canManageCreators, listSubmissionsForReview);

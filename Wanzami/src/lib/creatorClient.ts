@@ -76,6 +76,14 @@ export type CreatorSubmission = {
   hasMasterFile: boolean;
   hasTrailer: boolean;
   posterUrl: string | null;
+  thumbnailUrl: string | null;
+  requirementsVersion: number;
+  deliveryMethod: "DIRECT" | "ASSISTED";
+  assistanceRequestedAt: string | null;
+  assistanceStatus: string | null;
+  assistanceContact: string | null;
+  assistanceNote: string | null;
+  assistanceLinks: Record<string, string> | null;
   rightsDeclared: boolean;
   rightsDeclaredName: string | null;
   rightsDeclaredAt: string | null;
@@ -322,13 +330,15 @@ export async function fetchSubmission(id: string): Promise<CreatorSubmission> {
   return res.data;
 }
 
-export async function createDraft(title: string): Promise<CreatorSubmission> {
-  const res = await authedRequest("/creators/submissions", { method: "POST", body: JSON.stringify({ title }) });
+export async function createDraft(title: string, deliveryMethod: "DIRECT" | "ASSISTED" = "DIRECT"): Promise<CreatorSubmission> {
+  const res = await authedRequest("/creators/submissions", { method: "POST", body: JSON.stringify({ title, deliveryMethod }) });
   if (!res.ok) throw new Error(res.data?.message || "Could not start a new submission");
   return res.data;
 }
 
 export type DraftUpdateInput = Partial<{
+  deliveryMethod: "DIRECT" | "ASSISTED";
+  languages: string[];
   title: string;
   synopsis: string;
   genres: string[];
@@ -395,6 +405,8 @@ async function uploadViaMultipart(
   kind: "master" | "trailer",
   onProgress?: (pct: number) => void
 ) {
+  if (!file.size) throw new Error("Choose a non-empty file");
+  if (file.size > PART_SIZE * 10000) throw new Error("This file is too large for this uploader. Choose Wanzami team assistance.");
   const start = await authedRequest(`/creators/submissions/${submissionId}/${kind}/start`, {
     method: "POST",
     body: JSON.stringify({ contentType: file.type || "video/mp4" }),
@@ -402,25 +414,21 @@ async function uploadViaMultipart(
   if (!start.ok) throw new Error(start.data?.message || "Could not start upload");
 
   const partCount = Math.max(1, Math.ceil(file.size / PART_SIZE));
-  const partNumbers = Array.from({ length: partCount }, (_, i) => i + 1);
-  const partsRes = await authedRequest(`/creators/submissions/${submissionId}/${kind}/parts`, {
-    method: "POST",
-    body: JSON.stringify({ partNumbers }),
-  });
-  if (!partsRes.ok) throw new Error(partsRes.data?.message || "Could not prepare upload");
-
   const uploadedParts: { partNumber: number; eTag: string }[] = [];
-  for (let i = 0; i < partsRes.data.parts.length; i++) {
-    const { partNumber, url } = partsRes.data.parts[i];
-    const byteOffset = (partNumber - 1) * PART_SIZE;
-    const chunk = file.slice(byteOffset, byteOffset + PART_SIZE);
-    const putRes = await fetch(url, { method: "PUT", body: chunk });
-    if (!putRes.ok) throw new Error(`Upload failed on part ${partNumber}`);
-    const eTag = putRes.headers.get("ETag") || putRes.headers.get("etag") || "";
-    uploadedParts.push({ partNumber, eTag: eTag.replace(/"/g, "") });
-    onProgress?.(Math.round(((i + 1) / partsRes.data.parts.length) * 100));
+  for (let offset = 0; offset < partCount; offset += 100) {
+    const partNumbers = Array.from({ length: Math.min(100, partCount - offset) }, (_, i) => offset + i + 1);
+    const signed = await authedRequest(`/creators/submissions/${submissionId}/${kind}/parts`, { method: "POST", body: JSON.stringify({ partNumbers }) });
+    if (!signed.ok) throw new Error(signed.data?.message || "Could not prepare upload");
+    for (const { partNumber, url } of signed.data.parts) {
+      const byteOffset = (partNumber - 1) * PART_SIZE;
+      const putRes = await fetch(url, { method: "PUT", body: file.slice(byteOffset, byteOffset + PART_SIZE) });
+      if (!putRes.ok) throw new Error(`Upload stopped at part ${partNumber}. Check your connection before trying again.`);
+      const eTag = putRes.headers.get("ETag") || "";
+      if (!eTag) throw new Error("Storage did not confirm this upload part. Choose team assistance or contact support before retrying.");
+      uploadedParts.push({ partNumber, eTag: eTag.replace(/"/g, "") });
+      onProgress?.(Math.round((uploadedParts.length / partCount) * 100));
+    }
   }
-
   const complete = await authedRequest(`/creators/submissions/${submissionId}/${kind}/complete`, {
     method: "POST",
     body: JSON.stringify({ parts: uploadedParts.map((p) => ({ partNumber: p.partNumber, eTag: `"${p.eTag}"` })) }),
@@ -434,4 +442,15 @@ export async function uploadMasterFile(submissionId: string, file: File, onProgr
 
 export async function uploadTrailerFile(submissionId: string, file: File, onProgress?: (pct: number) => void) {
   return uploadViaMultipart(submissionId, file, "trailer", onProgress);
+}
+
+export async function uploadSubmissionStill(id: string, file: File): Promise<string> {
+  const res = await authedUpload(`/creators/submissions/${id}/still`, file, file.type);
+  if (!res.ok) throw new Error(res.data?.message || "Could not upload movie still");
+  return res.data.thumbnailUrl;
+}
+export async function requestUploadHelp(id: string, input: { contactMethod: string; contact: string; note: string; links: Record<string,string> }): Promise<CreatorSubmission> {
+  const res = await authedRequest(`/creators/submissions/${id}/assistance`, { method: "POST", body: JSON.stringify(input) });
+  if (!res.ok) throw new Error(res.data?.message || "Could not request upload help");
+  return res.data;
 }

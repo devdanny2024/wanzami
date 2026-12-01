@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { Prisma, Rendition } from "@prisma/client";
 import { LANGUAGE_SLUGS, COLLECTION_SLUGS, GENRE_SLUGS, parseLanguages } from "../utils/discoverTaxonomy.js";
+import { missingDeliveryRequirements } from "./creatorDelivery.js";
+import { config } from "../config.js";
 
 export const RIGHTS_DOCUMENT_KINDS = ["copyright_certificate", "assignment_agreement", "licence_agreement"];
 export class FilmReviewError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -21,6 +23,8 @@ export async function approveCreatorFilm(tx: Prisma.TransactionClient, id: bigin
   if (!["SUBMITTED", "IN_REVIEW"].includes(s.status) || s.linkedTitleId) throw new FilmReviewError(409, "This submission cannot be approved again");
   if (s.creator.status !== "ACTIVE" || !s.creator.onboardedAt) throw new FilmReviewError(409, "Creator onboarding must be complete");
   if (!s.fileKey || !s.masterUploadedAt || !s.synopsis || !s.posterUrl || !s.rightsDeclared || !s.rightsDeclaredName || !s.documents.some(d => RIGHTS_DOCUMENT_KINDS.includes(d.kind))) throw new FilmReviewError(409, "Completed film, artwork and Film KYC evidence are required");
+  const missing = missingDeliveryRequirements(s, s.requirementsVersion >= 2);
+  if (missing.length) throw new FilmReviewError(409, `Complete the viewer release package: ${missing.join(", ")}`);
   const languages = parseLanguages(input.languages).values;
   const genres = [...new Set(input.genres)];
   const collections = [...new Set(input.collections)];
@@ -28,6 +32,8 @@ export async function approveCreatorFilm(tx: Prisma.TransactionClient, id: bigin
     type: "MOVIE", name: s.title, description: s.synopsis, genres, languages, collections,
     language: languages[0], cast: s.cast, crew: s.crew, maturityRating: s.maturityRating,
     runtimeMinutes: s.runtimeMinutes, releaseDate: s.releaseDate, posterUrl: s.posterUrl,
+    thumbnailUrl: s.thumbnailUrl,
+    trailerUrl: s.trailerKey && s.trailerUploadedAt ? `s3://${config.s3.bucket}/${s.trailerKey}` : null,
     archived: true, pendingReview: true,
     // Pricing is configured separately by the content team before publication.
   } });
@@ -52,6 +58,7 @@ export async function assertCreatorFilmPublishable(tx: Pick<Prisma.TransactionCl
   // exception cannot expose a hidden film or bypass a new publish action.
   if (allowLegacyLiveEdit && !title.archived && !title.pendingReview && links.every(s => s.status === "APPROVED" && !s.filmKycReviewedAt && !s.categoryReviewedAt && !s.masterUploadedAt)) return;
   if (links.some(s => s.status !== "APPROVED" || !s.filmKycReviewedAt || !s.categoryReviewedAt || s.creator.status !== "ACTIVE")) throw new FilmReviewError(409, "Film KYC and category approval are required before publication");
+  if (links.some(s => s.requirementsVersion >= 2) && (!title.thumbnailUrl || !title.trailerUrl || !title.posterUrl || !title.description || !title.runtimeMinutes || !title.releaseDate || !title.maturityRating || !title.cast.length || !title.crew.length)) throw new FilmReviewError(409, "Complete the trailer, artwork, credits and movie details before publication");
   const categories = { ...title, ...changes };
   if (!categories.languages.length || categories.languages.some(x => !(LANGUAGE_SLUGS as readonly string[]).includes(x)) || !categories.genres.length || categories.genres.some(x => !(GENRE_SLUGS as readonly string[]).includes(x)) || !categories.collections.length || categories.collections.some(x => !(COLLECTION_SLUGS as readonly string[]).includes(x))) throw new FilmReviewError(409, "Select valid language, genre and collection categories before publication");
   const latest = await tx.uploadJob.findFirst({ where: { titleId }, orderBy: { createdAt: "desc" } });

@@ -22,14 +22,17 @@ import {
   uploadMasterFile,
   uploadSubmissionDocument,
   uploadSubmissionPoster,
+  uploadSubmissionStill,
   uploadTrailerFile,
   type CreatorSubmission,
 } from "@/lib/creatorClient";
+import { DeliveryChoices, UploadHelpForm } from "../../_components/DeliveryOptions";
+import { GENRES as GENRE_OPTIONS, LANGUAGES, INDIGENOUS_LANGUAGES } from "@/lib/discover";
 import { Badge, Card, Field, INK, Logo, MUTED, PANEL, PAPER, RUST, Skeleton, Slug, StepIndicator, inputStyle } from "../../_components/kit";
 
 const STEPS = ["Details", "Assets", "Film KYC", "Review"];
 
-const GENRES = ["Drama", "Comedy", "Romance", "Thriller", "Crime", "Action", "Horror", "Epic", "Family", "Political", "Faith-Based", "Documentary", "Youth", "Animation", "Short Films"];
+const GENRES = GENRE_OPTIONS.map(g => g.slug);
 
 const MATURITY_RATINGS = ["G", "PG", "PG-13", "R", "18+"];
 
@@ -41,6 +44,7 @@ const DOCUMENT_KINDS = [
 ];
 
 function formatBytes(bytes: number) {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -62,6 +66,7 @@ function DetailsStep({
   const [cast, setCast] = useState(submission.cast.join(", "));
   const [crew, setCrew] = useState(submission.crew.join(", "));
   const [language, setLanguage] = useState(submission.language ?? "");
+  const [languages, setLanguages] = useState<string[]>(submission.languages?.length ? submission.languages : submission.language ? [submission.language.toLowerCase()] : []);
   const [maturityRating, setMaturityRating] = useState(submission.maturityRating ?? "");
   const [runtimeMinutes, setRuntimeMinutes] = useState(submission.runtimeMinutes?.toString() ?? "");
   const [releaseDate, setReleaseDate] = useState(submission.releaseDate?.slice(0, 10) ?? "");
@@ -76,9 +81,9 @@ function DetailsStep({
   const submit = async () => {
     setError(null);
     if (!title.trim()) return setError("Give the film a title.");
-    if (!language.trim()) return setError("Add the spoken language of your film.");
-    if (!genres.length) return setError("Select at least one genre.");
-    if (!synopsis.trim()) return setError("A synopsis is required before you can submit later.");
+    if (submission.deliveryMethod !== "ASSISTED" && !languages.length) return setError("Add the spoken language of your film.");
+    if (submission.deliveryMethod !== "ASSISTED" && !genres.length) return setError("Select at least one genre.");
+    if (submission.deliveryMethod !== "ASSISTED" && !synopsis.trim()) return setError("A synopsis is required before you can submit later.");
     setSaving(true);
     try {
       await onContinue({
@@ -87,7 +92,8 @@ function DetailsStep({
         genres,
         cast: cast.split(",").map((s) => s.trim()).filter(Boolean),
         crew: crew.split(",").map((s) => s.trim()).filter(Boolean),
-        language: language.trim() || undefined,
+        language: languages[0] || language.trim() || undefined,
+        languages,
         maturityRating: maturityRating || undefined,
         runtimeMinutes: runtimeMinutes ? Number(runtimeMinutes) : undefined,
         releaseDate: releaseDate || undefined,
@@ -118,6 +124,7 @@ function DetailsStep({
               <button
                 key={g}
                 type="button"
+                aria-pressed={active}
                 onClick={() => toggleGenre(g)}
                 className="px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wide"
                 style={{
@@ -126,7 +133,7 @@ function DetailsStep({
                   color: active ? "var(--cr-on-brand)" : INK,
                 }}
               >
-                {g}
+                {GENRE_OPTIONS.find(o => o.slug === g)?.label || g}
               </button>
             );
           })}
@@ -134,19 +141,17 @@ function DetailsStep({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Cast" hint="Comma-separated">
+        <Field label="Cast" required hint="Comma-separated; for documentaries, name contributors or use Not applicable">
           <input style={inputStyle} value={cast} onChange={(e) => setCast(e.target.value)} placeholder="Actor One, Actor Two" />
         </Field>
-        <Field label="Crew" hint="Comma-separated">
+        <Field label="Crew" required hint="Comma-separated; include director and producer">
           <input style={inputStyle} value={crew} onChange={(e) => setCrew(e.target.value)} placeholder="Director, Producer" />
         </Field>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Language">
-          <input style={inputStyle} value={language} onChange={(e) => setLanguage(e.target.value)} />
-        </Field>
-        <Field label="Maturity rating">
+        <div><p id="spoken-languages" className="text-sm mb-3">Spoken languages *</p><div role="group" aria-labelledby="spoken-languages" className="flex flex-wrap gap-2">{[...LANGUAGES, ...INDIGENOUS_LANGUAGES].map(o => <label key={o.slug} className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={languages.includes(o.slug)} onChange={e => setLanguages(e.target.checked ? [...languages, o.slug] : languages.filter(v=>v!==o.slug))}/>{o.label}</label>)}</div></div>
+        <Field label="Age rating" required>
           <select style={inputStyle} value={maturityRating} onChange={(e) => setMaturityRating(e.target.value)}>
             <option value="">Select…</option>
             {MATURITY_RATINGS.map((r) => (
@@ -154,13 +159,13 @@ function DetailsStep({
             ))}
           </select>
         </Field>
-        <Field label="Runtime (minutes)">
+        <Field label="Runtime (minutes)" required>
           <input type="number" style={inputStyle} value={runtimeMinutes} onChange={(e) => setRuntimeMinutes(e.target.value)} min={1} max={1000} />
         </Field>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Suggested release date">
+        <Field label="Original release date" required>
           <input type="date" style={inputStyle} value={releaseDate} onChange={(e) => setReleaseDate(e.target.value)} />
         </Field>
         <Field label="Suggested PPV price (₦)">
@@ -196,6 +201,7 @@ function AssetUploadRow({
   progress,
   onFile,
   accept,
+  disabled = false,
 }: {
   label: string;
   required?: boolean;
@@ -204,8 +210,10 @@ function AssetUploadRow({
   progress: number | null;
   onFile: (file: File) => void;
   accept: string;
+  disabled?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   return (
     <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
       <div className="flex items-center justify-between">
@@ -225,6 +233,7 @@ function AssetUploadRow({
       ) : (
         <button
           type="button"
+          disabled={disabled}
           onClick={() => ref.current?.click()}
           className="mt-3 inline-flex items-center gap-2 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wide"
           style={{ border: `1.5px solid ${"var(--cr-line)"}`, color: INK }}
@@ -233,6 +242,7 @@ function AssetUploadRow({
           {done ? "Replace file" : "Choose file"}
         </button>
       )}
+      {selectedFile && !uploading && <div className="mt-4 space-y-3"><p className="text-sm break-all">{selectedFile.name} · {formatBytes(selectedFile.size)}</p><p className="delivery-hint">This upload uses about {formatBytes(selectedFile.size)} of data. You can choose team help above and share an existing link instead.</p><button type="button" className="delivery-primary" disabled={disabled} onClick={()=>{onFile(selectedFile);setSelectedFile(null);}}>Start upload · {formatBytes(selectedFile.size)}</button></div>}
       <input
         ref={ref}
         type="file"
@@ -240,7 +250,7 @@ function AssetUploadRow({
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) onFile(file);
+          if (file) setSelectedFile(file);
           e.target.value = "";
         }}
       />
@@ -250,6 +260,8 @@ function AssetUploadRow({
 
 function AssetsStep({ submission, onRefresh, onContinue }: { submission: CreatorSubmission; onRefresh: () => Promise<void>; onContinue: () => void }) {
   const [posterUploading, setPosterUploading] = useState(false);
+  const [stillUploading, setStillUploading] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [masterProgress, setMasterProgress] = useState<number | null>(null);
   const [trailerProgress, setTrailerProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -258,6 +270,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
     setPosterUploading(true);
     setError(null);
     try {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20*1024*1024) throw new Error("Choose a JPEG, PNG or WebP under 20 MB.");
       await uploadSubmissionPoster(submission.id, file);
       await onRefresh();
       toast.success("Poster uploaded");
@@ -286,6 +299,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
     setTrailerProgress(0);
     setError(null);
     try {
+      if (file.type !== "video/mp4") throw new Error("Choose an MP4 trailer with H.264 video and AAC audio.");
       await uploadTrailerFile(submission.id, file, setTrailerProgress);
       await onRefresh();
       toast.success("Trailer uploaded");
@@ -296,8 +310,23 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
     }
   };
 
+  const uploadStill = async (file: File) => {
+    setStillUploading(true); setError(null);
+    try {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20*1024*1024) throw new Error("Choose a JPEG, PNG or WebP under 20 MB.");
+      const image = await createImageBitmap(file); const valid = image.width > image.height; image.close();
+      if (!valid) throw new Error("Choose a landscape still from the film, ideally 1920 × 1080.");
+      await uploadSubmissionStill(submission.id, file); await onRefresh();
+    } catch(e:any) { setError(e.message || "Still upload failed"); } finally { setStillUploading(false); }
+  };
+  const anyUpload = posterUploading || stillUploading || masterProgress !== null || trailerProgress !== null;
+  const chooseDelivery = async(method:'DIRECT'|'ASSISTED') => {setChanging(true);setError(null);try{await updateDraft(submission.id,{deliveryMethod:method});await onRefresh();}catch(e:any){setError(e.message);}finally{setChanging(false);}};
+  if (submission.deliveryMethod === 'ASSISTED') return <div className="space-y-5"><DeliveryChoices value="ASSISTED" onChoose={v=>void chooseDelivery(v)} disabled={changing}/><UploadHelpForm submission={submission} onRefresh={onRefresh}/>{error&&<p role="alert" className="delivery-error">{error}</p>}<button className="delivery-primary" onClick={onContinue}>Continue to Film KYC</button></div>;
   return (
     <div className="space-y-5">
+      <DeliveryChoices value="DIRECT" onChoose={v=>void chooseDelivery(v)} disabled={changing || anyUpload}/>
+      <div className="delivery-checklist"><h2>Make the film ready for viewers.</h2><p>Upload the master once, an MP4 trailer (H.264 / AAC), a portrait poster and a landscape still from the movie. The still appears on the movie page and discovery cards. Images: JPEG, PNG or WebP, up to 20 MB. Aim for 1920 × 1080 for the still.</p><p>Keep this tab open while uploading. For a large file or an unstable connection, choose team help before starting.</p></div>
+      <section><h2>Landscape movie still *</h2>{submission.thumbnailUrl&&<img src={submission.thumbnailUrl} alt="Submitted landscape movie still" className="delivery-still"/>}<label className="inline-flex items-center gap-2 px-4 py-3 border rounded cursor-pointer">{stillUploading?'Uploading still…':submission.thumbnailUrl?'Replace movie still':'Choose movie still'}<input aria-label="Landscape movie still" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={anyUpload} onChange={e=>{const f=e.target.files?.[0];if(f)void uploadStill(f);e.target.value='';}}/></label></section>
       <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em]">Poster</span>
@@ -319,7 +348,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
             {posterUploading ? "Uploading…" : submission.posterUrl ? "Replace" : "Choose image"}
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="hidden"
               disabled={posterUploading}
               onChange={(e) => {
@@ -334,6 +363,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
 
       <AssetUploadRow
         label="Film master file"
+        disabled={anyUpload}
         required
         done={submission.hasMasterFile}
         uploading={masterProgress !== null}
@@ -343,11 +373,13 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
       />
 
       <AssetUploadRow
-        label="Trailer (optional)"
+        label="MP4 trailer"
+        disabled={anyUpload}
+        required
         done={submission.hasTrailer}
         uploading={trailerProgress !== null}
         progress={trailerProgress}
-        accept="video/*"
+        accept="video/mp4"
         onFile={(f) => void uploadTrailer(f)}
       />
 
@@ -356,6 +388,7 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
       <div className="flex justify-end">
         <button
           onClick={onContinue}
+          disabled={anyUpload}
           className="inline-flex items-center gap-2 px-6 py-3 text-sm font-bold uppercase tracking-wider transition-transform hover:-translate-y-0.5"
           style={{ backgroundColor: "var(--cr-raised)", color: "var(--cr-text)" }}
         >
@@ -549,7 +582,11 @@ function ReviewStep({ submission, onSubmitted }: { submission: CreatorSubmission
     { label: "Master film file", ok: submission.hasMasterFile },
     { label: "Rights declaration", ok: submission.rightsDeclared },
     { label: "Copyright / distribution rights evidence", ok: !!submission.documents?.some(d => ["copyright_certificate", "assignment_agreement", "licence_agreement"].includes(d.kind)) },
-    { label: "Artwork", ok: !!submission.posterUrl },
+    { label: "Portrait poster", ok: !!submission.posterUrl },
+    { label: "Landscape movie still", ok: !!submission.thumbnailUrl },
+    { label: "MP4 trailer", ok: submission.hasTrailer },
+    { label: "Runtime, release date and age rating", ok: !!submission.runtimeMinutes && !!submission.releaseDate && !!submission.maturityRating },
+    { label: "Cast and crew credits", ok: !!submission.cast.length && !!submission.crew.length },
     { label: "Spoken language & genres", ok: !!submission.language && submission.genres.length > 0 },
   ];
   const ready = readiness.every((r) => r.ok);
@@ -566,6 +603,7 @@ function ReviewStep({ submission, onSubmitted }: { submission: CreatorSubmission
           <SummaryRow label="Rating" value={submission.maturityRating || "—"} />
           <SummaryRow label="Suggested price" value={submission.suggestedPpvPriceNaira ? `₦${submission.suggestedPpvPriceNaira.toLocaleString()}` : "—"} />
           <SummaryRow label="Poster" value={submission.posterUrl ? "Uploaded" : "None"} />
+          <SummaryRow label="Landscape still" value={submission.thumbnailUrl ? "Uploaded" : "None"} />
           <SummaryRow label="Trailer" value={submission.hasTrailer ? "Uploaded" : "None"} />
           <SummaryRow label="Documents" value={`${submission.documents?.length ?? 0} attached`} />
         </div>
@@ -573,6 +611,7 @@ function ReviewStep({ submission, onSubmitted }: { submission: CreatorSubmission
 
       <Card>
         <Slug>Ready to submit</Slug>
+        {submission.deliveryMethod==='ASSISTED'&&<p className="delivery-hint">Your help request and Film KYC stay with this draft. The team can prepare the assets here, then send the complete package for review. Your film only becomes available after approval and publication.</p>}
         <div className="mt-3 space-y-2">
           {readiness.map((r) => (
             <div key={r.label} className="flex items-center gap-2">
@@ -698,7 +737,7 @@ export default function SubmissionWizardPage() {
           <div className="flex items-center gap-4">
             <Logo className="h-6 w-auto" />
             <Link href="/creators/dashboard" className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em]">
-              Save & exit
+              Back to workspace
             </Link>
           </div>
           <span className="font-mono text-[11px] uppercase tracking-widest" style={{ color: MUTED }}>Draft</span>
@@ -709,6 +748,7 @@ export default function SubmissionWizardPage() {
         <Slug>New submission</Slug>
         <h1 className="font-heading mt-1 mb-8 text-4xl uppercase tracking-wide">{submission.title}</h1>
 
+        <p className="delivery-hint">Continue saves each details step. Uploads and help requests save when complete.</p>
         <div className="mb-8">
           <StepIndicator steps={STEPS} current={step} onStepClick={setStep} />
         </div>

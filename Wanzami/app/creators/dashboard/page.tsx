@@ -149,6 +149,7 @@ function SubmissionCard({ s, onDeleted }: { s: CreatorSubmission; onDeleted: (id
             )}
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Badge tone={submissionTone(s.status)}>{s.status.replace("_", " ")}</Badge>
+              {s.status === "DRAFT" && s.assistanceRequestedAt && ["REQUESTED", "WORKING"].includes(s.assistanceStatus || "") && <Badge tone="pending">{s.assistanceStatus === "WORKING" ? "Team preparing upload" : "Upload help requested"}</Badge>}
               <ReviewTimeline status={s.status} />
               {s.publicationStatus && <Badge tone={s.publicationStatus === "LIVE" ? "good" : "pending"}>{({LIVE:"Live",COMPLETED:"Ready for publication",PROCESSING:"Video processing",FAILED:"Processing needs attention",PENDING:"Preparing release"} as Record<string,string>)[s.publicationStatus] ?? s.publicationStatus}</Badge>}
             </div>

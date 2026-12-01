@@ -171,6 +171,8 @@ export function StepIndicator({
             <button
               type="button"
               onClick={() => onStepClick?.(i)}
+              aria-label={`Step ${i + 1}: ${label}`}
+              aria-current={active ? "step" : undefined}
               disabled={!onStepClick}
               className="flex items-center gap-2"
               style={{ cursor: onStepClick ? "pointer" : "default" }}

@@ -917,6 +917,16 @@ model CreatorSubmission {
   // Poster (small file, proxied through the API).
   posterUrl String?
 
+  thumbnailUrl String?
+  requirementsVersion Int @default(2)
+  deliveryMethod String @default("DIRECT")
+  assistanceRequestedAt DateTime?
+  assistanceStatus String?
+  assistanceContact String?
+  assistanceNote String?
+  assistanceLinks Json?
+  assistanceHandledBy BigInt?
+
   // Rights declaration. Supporting documents live in CreatorDocument.
   rightsDeclared     Boolean   @default(false)
   rightsDeclaredName String?
@@ -941,6 +951,7 @@ model CreatorSubmission {
   documents CreatorDocument[]
 
   @@index([creatorId, status])
+  @@index([assistanceStatus])
 }
 
 model CreatorDocument {

@@ -1,38 +1,13 @@
 'use client';
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createDraft, getCreatorTokens } from "@/lib/creatorClient";
-import { INK, Logo, PAPER, RUST } from "../../_components/kit";
-
-export default function NewSubmissionPage() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const { accessToken } = getCreatorTokens();
-    if (!accessToken) {
-      router.replace("/creators/login");
-      return;
-    }
-    createDraft("Untitled film")
-      .then((draft) => router.replace(`/creators/submissions/${draft.id}`))
-      .catch((err: any) => setError(err?.message ?? "Could not start a new submission"));
-  }, [router]);
-
-  return (
-    <div style={{ backgroundColor: PAPER, color: INK }} className="min-h-screen flex flex-col items-center justify-center gap-4 px-4">
-      <Logo className="h-8 w-auto" />
-      {error ? (
-        <div className="text-center">
-          <p className="text-sm font-medium" style={{ color: RUST }}>{error}</p>
-          <button onClick={() => router.replace("/creators/dashboard")} className="mt-4 font-mono text-xs uppercase underline">
-            Back to dashboard
-          </button>
-        </div>
-      ) : (
-        <p className="font-mono text-sm uppercase tracking-widest">Setting up…</p>
-      )}
-    </div>
-  );
+import {useEffect,useRef,useState} from 'react';
+import {useRouter} from 'next/navigation';
+import Link from 'next/link';
+import {createDraft,getCreatorTokens} from '@/lib/creatorClient';
+import {DeliveryChoices} from '../../_components/DeliveryOptions';
+import {Logo} from '../../_components/kit';
+export default function NewSubmissionPage(){
+ const router=useRouter(),pending=useRef(false);const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{if(!getCreatorTokens().accessToken)router.replace('/creators/login');},[router]);
+ const start=async(method:'DIRECT'|'ASSISTED')=>{if(pending.current)return;pending.current=true;setBusy(true);setError('');try{const draft=await createDraft('Untitled film',method);router.push(`/creators/submissions/${draft.id}`);}catch(e:any){setError(e.message||'Could not start your film');pending.current=false;setBusy(false);}};
+ return <main className="delivery-start"><header><Logo className="h-8 w-auto"/><Link href="/creators/dashboard">Back to workspace</Link></header><p className="delivery-eyebrow">Bring your story to Wanzami</p><h1>How would you like<br/>to get it on screen?</h1><p>Choose the way that works for you. Every film gets the same care, rights review and catalogue approval.</p><DeliveryChoices onChoose={v=>void start(v)} disabled={busy}/>{busy&&<p role="status">Starting your film…</p>}{error&&<p className="delivery-error" role="alert">{error}</p>}<section className="delivery-pack"><h2>A complete movie experience.</h2><p>Master film · MP4 trailer · Poster · Landscape movie still · Synopsis · Genres and spoken languages · Cast and crew · Runtime, release date and age rating · Film rights evidence.</p><p>You can save a draft and return. Team assistance starts with links, so you can discuss the delivery before using data on a large upload.</p></section></main>;
 }

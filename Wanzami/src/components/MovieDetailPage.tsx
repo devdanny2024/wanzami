@@ -119,14 +119,11 @@ export function MovieDetailPage({ movie, onPlayClick, onBuyClick, ppvInfo }: Mov
   const qualityBadges = useMemo(() => {
     const badges: string[] = [];
     const versions = (movie as any)?.assetVersions ?? [];
-    const versionText = Array.isArray(versions) ? versions.join(',').toLowerCase() : String(versions ?? '').toLowerCase();
+    const versionText = Array.isArray(versions) ? versions.filter((v: any) => typeof v === 'string' || !v.status || v.status === 'READY').map((v: any) => typeof v === 'string' ? v : v.rendition || '').join(',').toLowerCase() : String(versions ?? '').toLowerCase();
     if (versionText.includes('4k') || versionText.includes('uhd')) badges.push('4K');
     if (versionText.includes('1080') || versionText.includes('full')) badges.push('Full HD');
     if (versionText.includes('hdr')) badges.push('HDR');
     if (versionText.includes('atmos') || versionText.includes('dolby')) badges.push('Dolby Atmos');
-    if (badges.length === 0) {
-      badges.push('4K', 'Full HD', 'Dolby Atmos');
-    }
     return badges;
   }, [movie]);
 
