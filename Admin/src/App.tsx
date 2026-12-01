@@ -25,6 +25,7 @@ import { CreatorHub } from './components/CreatorHub';
 import { CreatorSubmissions } from './components/CreatorSubmissions';
 import { FilmmakerLeads } from './components/FilmmakerLeads';
 import { StatusAdmin } from './components/StatusAdmin';
+import { WhatsAppQueue } from './components/WhatsAppQueue';
 import { LiveStudio } from './components/LiveStudio';
 import { CommandPalette } from './components/CommandPalette';
 import { findNav } from './lib/nav';
@@ -219,6 +220,8 @@ function AppContent() {
         return <CreatorSubmissions />;
       case 'filmmakerleads':
         return <FilmmakerLeads />;
+      case 'whatsappoutreach':
+        return <WhatsAppQueue />;
       default:
         return <Dashboard />;
     }
