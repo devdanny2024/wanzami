@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Menu, Search, UserRound, X } from 'lucide-react';
@@ -29,9 +30,10 @@ export function CinemaHeader({ onLogout }: { onLogout?: () => void }) {
     };
     read();
     window.addEventListener('storage', read);
+    window.addEventListener('wanzami:profile-change', read);
     setMenu(false);
     setProfile(false);
-    return () => window.removeEventListener('storage', read);
+    return () => { window.removeEventListener('storage', read); window.removeEventListener('wanzami:profile-change', read); };
   }, [pathname]);
 
   useEffect(() => {
@@ -92,7 +94,7 @@ export function CinemaHeader({ onLogout }: { onLogout?: () => void }) {
         {signedIn ? <div ref={profileMenu} className={styles.accountControl}>
           <button ref={profileTrigger} type="button" className={styles.profileTrigger} aria-label={profile ? 'Close account menu' : 'Open account menu'} aria-expanded={profile} aria-controls="cinema-account-panel" onClick={() => { setMenu(false); setProfile(!profile); }}>
             <span className={styles.profileAvatarSmall}>
-              {identity.avatar ? <img src={identity.avatar} alt="" onError={() => setIdentity(current => ({ ...current, avatar: '' }))}/> : identity.name ? <span>{identity.name.trim().charAt(0).toUpperCase()}</span> : <UserRound size={19} strokeWidth={1.7}/>}
+              {identity.avatar ? identity.avatar.startsWith("/avatars/wanzami/") ? <Image src={identity.avatar} alt="" width={64} height={64} onError={() => setIdentity(current => ({ ...current, avatar: '' }))}/> : <img src={identity.avatar} alt="" onError={() => setIdentity(current => ({ ...current, avatar: '' }))}/> : identity.name ? <span>{identity.name.trim().charAt(0).toUpperCase()}</span> : <UserRound size={19} strokeWidth={1.7}/>}
             </span>
           </button>
           {profile && <nav id="cinema-account-panel" className={styles.accountPanel} aria-label="Account navigation">
@@ -117,8 +119,8 @@ export function CinemaFooter() {
 
 export function CinemaFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (['/login','/register','/onboarding','/verify-email','/forgot-password','/reset-password'].includes(pathname)) return <>{children}</>;
-  const standalone = ['/settings','/profiles'].includes(pathname);
+  if (['/login','/register','/onboarding','/verify-email','/forgot-password','/reset-password','/profiles'].includes(pathname)) return <>{children}</>;
+  const standalone = ['/settings'].includes(pathname);
   if (!standalone) return <>{children}</>;
   return <div className={styles.site}><CinemaHeader/><main id="main-content">{children}</main><CinemaFooter/></div>;
 }

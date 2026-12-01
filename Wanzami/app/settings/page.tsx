@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 import { Loader } from "@/components/ui/loader";
+import { ProfileEditor, ProfileAvatar } from "@/components/profiles/ProfileEditor";
+import profileStyles from "@/components/profiles/profiles.module.css";
 
 type Profile = {
   id: string;
@@ -15,15 +17,6 @@ type Profile = {
   autoplay?: boolean;
   preferences?: Record<string, any> | null;
 };
-
-const AVATAR_OPTIONS = [
-  "/avatars/avatar1.svg",
-  "/avatars/avatar2.svg",
-  "/avatars/avatar3.svg",
-  "/avatars/avatar4.svg",
-  "/avatars/avatar5.svg",
-  "/avatars/avatar6.svg",
-];
 
 const authHeaders = () => {
   const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
@@ -38,10 +31,8 @@ export default function SettingsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [profileName, setProfileName] = useState("");
-  const [kidMode, setKidMode] = useState(false);
-  const [selectedAvatar, setSelectedAvatar] = useState("/avatars/avatar1.svg");
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [autoplay, setAutoplay] = useState(true);
   const [language, setLanguage] = useState("en");
@@ -72,10 +63,8 @@ export default function SettingsPage() {
     setProductNews(Boolean(prefs.productNews));
   };
 
-  const hasAuth = useMemo(() => {
-    if (typeof window === "undefined") return false;
-    return Boolean(localStorage.getItem("accessToken"));
-  }, []);
+  const [hasAuth, setHasAuth] = useState<boolean | null>(null);
+  useEffect(() => { setHasAuth(Boolean(localStorage.getItem("accessToken"))); }, []);
 
   const fetcher = async (path: string, init?: RequestInit) => {
     const res = await fetch(path, {
@@ -94,6 +83,7 @@ export default function SettingsPage() {
   };
 
   const loadAll = async () => {
+      if (hasAuth === null) return;
       if (!hasAuth) {
         setLoading(false);
         return;
@@ -115,19 +105,9 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (showProfileModal) {
-      const original = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = original;
-      };
-    }
-  }, [showProfileModal]);
+  }, [hasAuth]);
 
   useEffect(() => {
     if (showDeleteModal) {
@@ -139,41 +119,6 @@ export default function SettingsPage() {
     }
   }, [showDeleteModal]);
 
-    const createProfile = async () => {
-    if (profiles.length >= 4) {
-      toast.error("You can only have up to 4 profiles.");
-      return;
-    }
-    if (!profileName.trim()) {
-      toast.error("Name is required");
-      return;
-    }
-    try {
-      const data = await fetcher("/api/user/profiles", {
-        method: "POST",
-        body: JSON.stringify({ name: profileName, kidMode, avatarUrl: selectedAvatar }),
-      });
-        setProfiles((prev) => [...prev, data.profile]);
-      setProfileName("");
-      setKidMode(false);
-      setSelectedAvatar("/avatars/avatar1.svg");
-      setShowProfileModal(false);
-      toast.success("Profile created");
-    } catch (err: any) {
-      toast.error(err.message ?? "Unable to create profile");
-    }
-  };
-
-  const deleteProfile = async (id: string) => {
-    try {
-      await fetcher(`/api/user/profiles/${id}`, { method: "DELETE" });
-      setProfiles((prev) => prev.filter((p) => p.id !== id));
-      toast.success("Profile removed");
-    } catch (err: any) {
-      toast.error(err.message ?? "Unable to delete profile");
-    }
-  };
-
   const savePreferences = async () => {
     if (!activeProfileId) return;
     try {
@@ -181,6 +126,7 @@ export default function SettingsPage() {
         language,
         autoplay,
         preferences: {
+          ...(profiles.find(profile => profile.id === activeProfileId)?.preferences ?? {}),
           dataSaver,
           defaultQuality,
           emailUpdates,
@@ -224,7 +170,7 @@ export default function SettingsPage() {
     }
   };
 
-  if (!hasAuth) {
+  if (hasAuth === false) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-cs-paper text-cs-ink cs-paper-root px-6 home-root">
         <div className="text-center space-y-3 max-w-xl">
@@ -251,7 +197,7 @@ export default function SettingsPage() {
             <h1 className="font-heading text-4xl sm:text-5xl tracking-wide leading-none uppercase text-cs-ink">Account Settings</h1>
           </div>
           <p className="text-cs-muted">
-            Manage your Wanzami profiles. Billing and wallet will return with the next design update.
+            Make Wanzami feel like you. Manage your profiles and viewing preferences.
           </p>
         </div>
 
@@ -268,12 +214,12 @@ export default function SettingsPage() {
                 <div>
                   <h2 className="font-heading text-2xl sm:text-3xl tracking-wide uppercase text-cs-ink">Profiles</h2>
                   <p className="text-cs-muted text-sm">
-                    Create and edit viewing profiles (Netflix-style, up to 4).
+                    Your own Wanzami faces. Create and edit up to four viewing profiles.
                   </p>
                 </div>
                 {profiles.length < 4 && (
                   <button
-                    onClick={() => setShowProfileModal(true)}
+                    onClick={() => { setEditingProfile(null); setShowProfileModal(true); }}
                     className="self-start sm:self-auto flex items-center gap-2 min-h-10 px-4 py-2 cs-border-thin bg-cs-paper hover:bg-cs-panel font-mono text-xs font-bold uppercase tracking-[0.08em] transition-colors"
                   >
                     <span className="w-6 h-6 rounded-full cs-border-thin text-cs-rust flex items-center justify-center">+</span>
@@ -290,13 +236,7 @@ export default function SettingsPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden cs-border-thin">
-                        {p.avatarUrl ? (
-                          <img src={p.avatarUrl} alt={p.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-brand/20 flex items-center justify-center text-cs-ink text-xl font-semibold">
-                            {p.name.slice(0, 1).toUpperCase()}
-                          </div>
-                        )}
+                        <ProfileAvatar src={p.avatarUrl} name={p.name} />
                       </div>
                       <div className="flex-1">
                         <div className="text-lg font-semibold text-cs-ink">{p.name}</div>
@@ -306,13 +246,7 @@ export default function SettingsPage() {
                           <div className="text-xs text-cs-muted mt-1 font-mono uppercase tracking-wide">Standard</div>
                         )}
                       </div>
-                      <button
-                        className="text-sm text-cs-rust hover:text-cs-ink font-mono uppercase tracking-wide"
-                        onClick={() => deleteProfile(p.id)}
-                        disabled={profiles.length <= 1}
-                      >
-                        Delete
-                      </button>
+                      <button className={profileStyles.settingsEdit} onClick={() => { setEditingProfile(p); setShowProfileModal(true); }}>Edit profile</button>
                     </div>
                   </div>
                 ))}
@@ -509,79 +443,11 @@ export default function SettingsPage() {
           </div>
         )}
       </div>
-      {showProfileModal && (
-        <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-center justify-center px-4">
-          <div className="w-full max-w-lg md:max-w-2xl bg-cs-panel cs-border cs-shadow-lg p-5 sm:p-6 text-cs-ink max-h-[85vh] overflow-auto">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h3 className="font-heading text-2xl sm:text-3xl tracking-wide uppercase text-cs-ink">Create profile</h3>
-                <p className="text-cs-muted text-sm">Pick an avatar and name.</p>
-              </div>
-              <button
-                onClick={() => setShowProfileModal(false)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full cs-border-thin bg-cs-paper hover:bg-cs-panel transition-colors"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-5 justify-items-center">
-              {AVATAR_OPTIONS.map((src) => (
-                <button
-                  key={src}
-                  onClick={() => setSelectedAvatar(src)}
-                  className={`border-2 w-full aspect-square max-w-[88px] overflow-hidden transition-all ${
-                    selectedAvatar === src
-                      ? "border-cs-rust ring-2 ring-cs-rust/40"
-                      : "border-cs-ink/30 hover:border-cs-ink"
-                  }`}
-                >
-                  <img src={src} alt="Avatar option" className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="block font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-cs-ink">Profile name</label>
-                <input
-                  className="w-full bg-cs-paper cs-border-thin px-3 py-3 text-cs-ink text-sm focus:outline-none focus:border-cs-rust focus:ring-1 focus:ring-cs-rust transition-colors"
-                  placeholder="e.g. Peter"
-                  value={profileName}
-                  onChange={(e) => setProfileName(e.target.value)}
-                />
-              </div>
-
-              <label className="flex items-center gap-2 text-sm text-cs-muted">
-                <input
-                  type="checkbox"
-                  checked={kidMode}
-                  onChange={(e) => setKidMode(e.target.checked)}
-                  className="rounded accent-brand"
-                />
-                Kids profile
-              </label>
-
-              <div className="flex items-center justify-end gap-3">
-                <button
-                  onClick={() => setShowProfileModal(false)}
-                  className="min-h-10 px-4 py-2.5 cs-border-thin text-cs-muted hover:text-cs-ink hover:bg-cs-paper font-mono text-xs font-bold uppercase tracking-[0.08em] transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={createProfile}
-                  disabled={profiles.length >= 4}
-                  className="min-h-10 px-5 py-2.5 bg-cs-rust text-cs-paper font-mono text-xs font-bold uppercase tracking-[0.08em] cs-shadow-sm disabled:opacity-60 transition-transform hover:-translate-y-0.5"
-                >
-                  {profiles.length >= 4 ? "Profile limit reached" : "Add profile"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ProfileEditor open={showProfileModal} profile={editingProfile} allowRemove={profiles.length > 1} onOpenChange={setShowProfileModal} onSaved={saved => {
+        setProfiles(current => current.some(profile => profile.id === saved.id) ? current.map(profile => profile.id === saved.id ? saved : profile) : [...current, saved]);
+        if (saved.id === activeProfileId) setActiveProfileFromProfile(saved);
+        toast.success("Profile saved");
+      }} onRemoved={id => { setProfiles(current => current.filter(profile => profile.id !== id)); if (id === activeProfileId) setActiveProfileId(null); }} />
       {showDeleteModal && (
         <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-center justify-center px-4">
           <div
