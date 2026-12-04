@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../prisma.js";
-import { COMPONENTS, probeOne, runStatusChecks, keyFromAssetUrl } from "./statusMonitor.js";
+import { COMPONENTS, probeOne, runStatusChecks, keyFromAssetUrl, corsAllows } from "./statusMonitor.js";
 import { dayStatus, overallFrom, uptimePercent } from "./statusReport.js";
 
 /* ---- pure verdicts ---- */
@@ -26,6 +26,22 @@ test("overall status: stale monitoring is never shown as green", () => {
   assert.equal(overallFrom(["OPERATIONAL", "OPERATIONAL", "DOWN", "OPERATIONAL"], false), "PARTIAL_OUTAGE");
   assert.equal(overallFrom(["DOWN", "DOWN", "OPERATIONAL", "OPERATIONAL"], false), "MAJOR_OUTAGE");
   assert.equal(overallFrom(["OPERATIONAL", "MAINTENANCE"], false), "MAINTENANCE");
+});
+
+/* ---- upload check ---- */
+const pre = (status: number, h: Record<string, string>) => ({ status, headers: { get: (n: string) => h[n.toLowerCase()] ?? null } });
+test("a CORS answer allows an upload only when the origin AND the PUT method are allowed", () => {
+  const origin = "https://creator.wanzami.tv";
+  assert.equal(corsAllows(pre(204, { "access-control-allow-origin": origin, "access-control-allow-methods": "PUT" }), origin, "PUT"), true);
+  assert.equal(corsAllows(pre(200, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, PUT, HEAD" }), origin, "put"), true);
+  assert.equal(corsAllows(pre(403, {}), origin, "PUT"), false);                                                            // today's real failure
+  assert.equal(corsAllows(pre(204, { "access-control-allow-origin": "https://www.wanzami.tv", "access-control-allow-methods": "PUT" }), origin, "PUT"), false); // wrong site
+  assert.equal(corsAllows(pre(204, { "access-control-allow-origin": origin, "access-control-allow-methods": "GET,HEAD" }), origin, "PUT"), false);                 // view-only rules
+  assert.equal(corsAllows(pre(204, {}), origin, "PUT"), false);                                                            // no CORS headers at all
+});
+
+test("the watchdog lists the upload check", () => {
+  assert.ok(COMPONENTS.some((c) => c.key === "uploads" && c.name === "Film uploads"));
 });
 
 /* ---- probes ---- */

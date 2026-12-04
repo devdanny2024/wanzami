@@ -1,7 +1,7 @@
 import { IncidentImpact, IncidentState, StatusLevel } from "@prisma/client";
 import { prisma } from "../prisma.js";
 import { config } from "../config.js";
-import { getObjectResponse } from "../upload/s3.js";
+import { getObjectResponse, presignPutObject } from "../upload/s3.js";
 import { verifySmtp } from "../utils/mailer.js";
 
 /**
@@ -29,6 +29,25 @@ const API_URL = (process.env.STATUS_API_URL ?? "https://api.wanzami.tv").replace
 
 /** "s3://any-bucket/vod/1/R1080.m3u8" -> "vod/1/R1080.m3u8". Mirrors how the player reads these. */
 export const keyFromAssetUrl = (url: string) => url.replace("s3://", "").split("/").slice(1).join("/");
+
+/**
+ * Would a browser be allowed to send `method` from `origin`, judging by a CORS preflight answer?
+ * The same question the browser asks before it uploads a file part: if the answer is no, the
+ * creator sees a bare "fetch failed" and nothing reaches our servers.
+ */
+export const corsAllows = (
+  res: { status: number; headers: { get(name: string): string | null } },
+  origin: string,
+  method: string
+) => {
+  if (res.status < 200 || res.status >= 300) return false;
+  const allowOrigin = res.headers.get("access-control-allow-origin");
+  if (allowOrigin !== origin && allowOrigin !== "*") return false;
+  const methods = (res.headers.get("access-control-allow-methods") ?? "").split(",").map((m) => m.trim().toUpperCase());
+  return methods.includes(method.toUpperCase()) || methods.includes("*");
+};
+
+const UPLOAD_ORIGINS = ["https://creator.wanzami.tv", "https://admin.wanzami.tv"];
 
 const OK: ProbeResult = { status: StatusLevel.OPERATIONAL };
 const down = (detail: string): ProbeResult => ({ status: StatusLevel.DOWN, detail });
@@ -124,6 +143,32 @@ export const COMPONENTS: StatusComponent[] = [
       if (!url) return degraded("no poster to test");
       const res = await get(url, { headers: { Range: "bytes=0-0" } });
       return res.ok ? OK : down(`poster HTTP ${res.status}`);
+    },
+  },
+  {
+    key: "uploads",
+    name: "Film uploads",
+    description: "Uploading films and trailers in the Creator Hub",
+    slowMs: 4000,
+    probe: async () => {
+      // Storage: browsers send file parts straight to the bucket, so the bucket must allow PUT from our
+      // sites. Signing a URL is local and the preflight is read-only: nothing is created or stored.
+      const signed = await presignPutObject(`status-probe/${Date.now()}`, "video/mp4", 120);
+      for (const origin of UPLOAD_ORIGINS) {
+        const res = await get(signed, {
+          method: "OPTIONS",
+          headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type" },
+        });
+        if (!corsAllows(res, origin, "PUT")) return down(`storage refuses uploads from ${origin} (HTTP ${res.status})`);
+      }
+      // API: the Creator Hub calls it from the browser to start and finish each upload.
+      const creator = UPLOAD_ORIGINS[0];
+      const api = await get(`${API_URL}/api/creators/submissions/0/master/start`, {
+        method: "OPTIONS",
+        headers: { Origin: creator, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type" },
+      });
+      if (!corsAllows(api, creator, "POST")) return down(`API refuses the creator site (HTTP ${api.status})`);
+      return OK;
     },
   },
   {
