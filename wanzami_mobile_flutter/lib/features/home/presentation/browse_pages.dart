@@ -72,8 +72,7 @@ class _BrowsePageState extends State<BrowsePage> {
                     .any((g) => g == _selectedGenre.trim().toLowerCase()))
                 .toList();
 
-        final isLoading =
-            snapshot.connectionState == ConnectionState.waiting;
+        final isLoading = snapshot.connectionState == ConnectionState.waiting;
 
         return CustomScrollView(
           slivers: [
@@ -197,7 +196,7 @@ class _GridSkeletonSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SliverToBoxAdapter(child: _GridSkeleton());
+    return const SliverToBoxAdapter(child: _GridSkeleton());
   }
 }
 
@@ -272,8 +271,7 @@ class _GenreChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color:
-                selected ? AppTokens.onBrandOrange : AppTokens.secondaryText,
+            color: selected ? AppTokens.onBrandOrange : AppTokens.secondaryText,
             fontWeight: FontWeight.w700,
             fontSize: 13,
           ),
@@ -438,9 +436,8 @@ class _SearchPageState extends State<SearchPage> {
                               decoration: const InputDecoration(
                                 isDense: true,
                                 border: InputBorder.none,
-                                hintText: 'Search the index\u2026',
-                                hintStyle:
-                                    TextStyle(color: CsTokens.mutedInk),
+                                hintText: 'Search movies, series, genres…',
+                                hintStyle: TextStyle(color: CsTokens.mutedInk),
                               ),
                             ),
                           ),
@@ -466,7 +463,7 @@ class _SearchPageState extends State<SearchPage> {
                   ? ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       children: [
-                        const CsSlug('Frequently pulled files'),
+                        const CsSlug('Explore the catalogue'),
                         const SizedBox(height: 10),
                         for (final item in _trending)
                           Padding(
@@ -479,8 +476,8 @@ class _SearchPageState extends State<SearchPage> {
                               child: Container(
                                 constraints: const BoxConstraints(
                                     minHeight: CsTokens.touchTarget),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
                                 decoration: BoxDecoration(
                                   color: CsTokens.panel,
                                   border: CsTokens.border(2),
@@ -571,7 +568,7 @@ class _SearchResultTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    item.title.toUpperCase(),
+                    item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: CsTokens.display(size: 18),
@@ -588,8 +585,8 @@ class _SearchResultTile extends StatelessWidget {
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Icon(Icons.play_arrow_rounded,
-                  color: CsTokens.ink, size: 24),
+              child:
+                  Icon(Icons.play_arrow_rounded, color: CsTokens.ink, size: 24),
             ),
           ],
         ),
@@ -617,9 +614,9 @@ class _SearchEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const CsSlug('File not found'),
+              const CsSlug('No results yet'),
               const SizedBox(height: 6),
-              Text('NOTHING IN THE INDEX', style: CsTokens.display(size: 24)),
+              Text('Try another story', style: CsTokens.display(size: 24)),
               const SizedBox(height: 4),
               const Text('Try a different title or keyword.',
                   style: CsTokens.body),
@@ -658,7 +655,6 @@ class _DetailPageState extends State<DetailPage> {
   bool _paying = false;
   bool _startingPlayback = false;
   String? _paymentStatus;
-  String? _pendingFlutterwaveTxRef;
   String? _resumeEpisodeId;
 
   StreamSubscription<List<PurchaseDetails>>? _iapSub;
@@ -669,26 +665,6 @@ class _DetailPageState extends State<DetailPage> {
   void _setPaymentStatus(String? status) {
     if (!mounted) return;
     setState(() => _paymentStatus = status);
-  }
-
-  void _setPendingFlutterwaveTxRef(String? txRef) {
-    final value = txRef?.trim();
-    _pendingFlutterwaveTxRef = (value == null || value.isEmpty) ? null : value;
-  }
-
-  void _clearPendingFlutterwaveState() {
-    _pendingFlutterwaveTxRef = null;
-  }
-
-  Future<bool> _pollForAccessUnlock() async {
-    const maxAttempts = 10;
-    for (var i = 0; i < maxAttempts; i++) {
-      _setPaymentStatus('Finalizing payment… (${i + 1}/$maxAttempts)');
-      await _loadAccess();
-      if (_ppvAccess?.hasAccess == true) return true;
-      await Future.delayed(const Duration(seconds: 2));
-    }
-    return false;
   }
 
   bool _hasPlayableAsset(MediaItem item, {MediaEpisode? episode}) {
@@ -780,7 +756,8 @@ class _DetailPageState extends State<DetailPage> {
 
   void _promptLogin(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
     widget.onRequireLogin?.call();
   }
 
@@ -818,10 +795,9 @@ class _DetailPageState extends State<DetailPage> {
             )
           : (preferredEpisodeId == null
               ? null
-              : (refreshed.episodes
-                      .cast<MediaEpisode?>()
-                      .firstWhere((e) => e?.id == preferredEpisodeId,
-                          orElse: () => null) ??
+              : (refreshed.episodes.cast<MediaEpisode?>().firstWhere(
+                      (e) => e?.id == preferredEpisodeId,
+                      orElse: () => null) ??
                   episode));
       await widget.onPlay(refreshed, selectedEpisode);
     } catch (e) {
@@ -975,55 +951,6 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
-  Future<void> _finalizeFlutterwavePayment(
-      Map<String, String>? callback) async {
-    final callbackMap = callback ?? const <String, String>{};
-    final txRef = (callbackMap['tx_ref'] ??
-            callbackMap['txRef'] ??
-            _pendingFlutterwaveTxRef)
-        ?.trim();
-    final transactionId =
-        (callbackMap['transaction_id'] ?? callbackMap['transactionId'])?.trim();
-
-    if ((txRef ?? '').isEmpty && (transactionId ?? '').isEmpty) {
-      throw Exception(
-          'Unable to finalize payment. Missing transaction reference.');
-    }
-
-    const verifyAttempts = 4;
-    Object? lastVerifyError;
-
-    for (var i = 0; i < verifyAttempts; i++) {
-      _setPaymentStatus(
-          'Verifying Flutterwave payment… (${i + 1}/$verifyAttempts)');
-      try {
-        await widget.repository.verifyFlutterwavePurchase(
-          txRef: (txRef ?? '').isEmpty ? null : txRef,
-          transactionId: (transactionId ?? '').isEmpty ? null : transactionId,
-        );
-        lastVerifyError = null;
-        break;
-      } catch (e) {
-        lastVerifyError = e;
-        if (i < verifyAttempts - 1) {
-          await Future.delayed(const Duration(seconds: 2));
-        }
-      }
-    }
-
-    _setPaymentStatus(
-        'Waiting for payment confirmation from server. This may take a few seconds…');
-    final unlocked = await _pollForAccessUnlock();
-    if (!unlocked) {
-      if (lastVerifyError != null) {
-        throw Exception(
-            'Payment not confirmed yet. Verification is still processing: $lastVerifyError');
-      }
-      throw Exception(
-          'Payment not confirmed yet. Please tap Rent again in a few seconds.');
-    }
-  }
-
   Future<void> _startPayment() async {
     if (widget.isGuest) {
       _promptLogin('Sign in to buy this title.');
@@ -1051,7 +978,8 @@ class _DetailPageState extends State<DetailPage> {
         throw Exception('Payment URL missing from backend response');
       }
 
-      _setPaymentStatus('Complete your payment in the Paystack checkout window.');
+      _setPaymentStatus(
+          'Complete your payment in the Paystack checkout window.');
       if (!mounted) return;
       final callback = await Navigator.of(context).push<Map<String, String>?>(
         MaterialPageRoute(
@@ -1083,7 +1011,6 @@ class _DetailPageState extends State<DetailPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Payment failed: $e')));
     } finally {
-      _clearPendingFlutterwaveState();
       if (mounted) {
         setState(() {
           _paying = false;
@@ -1126,7 +1053,7 @@ class _DetailPageState extends State<DetailPage> {
                         height: CsTokens.touchTarget,
                         child: Center(
                           child: Text(
-                            '\u2190 BACK',
+                            'Back',
                             style: CsTokens.mono(
                               size: 12,
                               color: CsTokens.ink,
@@ -1138,7 +1065,7 @@ class _DetailPageState extends State<DetailPage> {
                     ),
                   ),
                   const Spacer(),
-                  CsSlug('Scene 1, Act 1 \u00b7 Title ${widget.item.id}', size: 10),
+                  const CsSlug('Wanzami Cinema', size: 10),
                 ],
               ),
             ),
@@ -1163,8 +1090,10 @@ class _DetailPageState extends State<DetailPage> {
                         left: 8,
                         child: CsSticker(
                           hasAccess
-                              ? 'In your library'
-                              : (requiresPayment ? 'Now selling' : 'Now showing'),
+                              ? 'Now showing'
+                              : (requiresPayment
+                                  ? 'Now selling'
+                                  : 'Now showing'),
                         ),
                       ),
                     ],
@@ -1178,11 +1107,13 @@ class _DetailPageState extends State<DetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CsSlug(
-                    'Scene 01 \u00b7 ${widget.item.genres.isNotEmpty ? widget.item.genres.first : widget.item.type}',
+                    widget.item.genres.isNotEmpty
+                        ? widget.item.genres.join(' · ')
+                        : widget.item.type,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    widget.item.title.toUpperCase(),
+                    widget.item.title,
                     style: CsTokens.display(size: 40),
                   ),
                   const SizedBox(height: 10),
@@ -1192,11 +1123,12 @@ class _DetailPageState extends State<DetailPage> {
                     CsSpecRow('Rating', widget.item.rating!),
                   if (widget.item.releaseYear != null)
                     CsSpecRow('Year', '${widget.item.releaseYear}'),
-                  CsSpecRow('Format', widget.item.isSeries ? 'Series' : 'Feature'),
+                  CsSpecRow(
+                      'Format', widget.item.isSeries ? 'Series' : 'Feature'),
                   const SizedBox(height: 18),
                   if (hasAccess)
                     CsTicketButton(
-                      slug: 'Admitted \u00b7 your ticket',
+                      slug: 'Ready when you are',
                       title: _startingPlayback ? 'Preparing\u2026' : 'Play now',
                       icon: Icons.play_arrow_rounded,
                       enabled: !_startingPlayback,
@@ -1204,7 +1136,7 @@ class _DetailPageState extends State<DetailPage> {
                     )
                   else if (Platform.isIOS)
                     CsTicketButton(
-                      slug: 'Admit one · 30 days',
+                      slug: '30 days of access',
                       title: _iapBusy
                           ? 'Processing…'
                           : (_iapProduct != null
@@ -1216,7 +1148,7 @@ class _DetailPageState extends State<DetailPage> {
                     )
                   else
                     CsTicketButton(
-                      slug: 'Admit one \u00b7 30 days',
+                      slug: '30 days of access',
                       title: _paying ? 'Processing\u2026' : priceLabel,
                       icon: Icons.local_activity_outlined,
                       enabled: !_paying,
@@ -1239,7 +1171,8 @@ class _DetailPageState extends State<DetailPage> {
                         Expanded(
                           child: Text(
                             _paymentStatus!,
-                            style: CsTokens.mono(size: 10, color: CsTokens.rust),
+                            style:
+                                CsTokens.mono(size: 10, color: CsTokens.rust),
                           ),
                         ),
                       ],
@@ -1270,12 +1203,12 @@ class _DetailPageState extends State<DetailPage> {
                     ),
                   ],
                   const SizedBox(height: 22),
-                  const CsSlug('The pitch'),
+                  const CsSlug('About this story'),
                   const SizedBox(height: 6),
                   Text(widget.item.description, style: CsTokens.body),
                   if (widget.item.episodes.isNotEmpty && hasAccess) ...[
                     const SizedBox(height: 22),
-                    const CsSlug('Shot list \u00b7 Episodes'),
+                    const CsSlug('Episodes'),
                     const SizedBox(height: 8),
                     for (final ep in widget.item.episodes)
                       Padding(
@@ -1613,6 +1546,8 @@ class PlayerPage extends StatefulWidget {
 enum _PlayerGestureSide { left, right }
 
 class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
+  void _toggleChatInput() =>
+      setState(() => _chatInputExpanded = !_chatInputExpanded);
   static const _controlsAutoHideDelay = Duration(seconds: 4);
   static const _seekStep = Duration(seconds: 10);
 
@@ -2080,10 +2015,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final repo = widget.contentRepository;
     if (repo == null || _isLiveMode) return;
     final c = _controller;
-    final positionSec = c?.value.isInitialized == true ? c!.value.position.inSeconds : 0;
+    final positionSec =
+        c?.value.isInitialized == true ? c!.value.position.inSeconds : 0;
     final durationSec =
         (c?.value.isInitialized == true && c!.value.duration > Duration.zero)
-            ? c!.value.duration.inSeconds
+            ? c.value.duration.inSeconds
             : 0;
     final completion =
         durationSec > 0 ? (positionSec / durationSec).clamp(0.0, 1.0) : 0.0;
@@ -2278,13 +2214,19 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     final c = _controller;
     final initialized = c != null && c.value.isInitialized;
     final title = widget.episode?.title ?? widget.item.title;
-    final position = initialized ? c!.value.position : Duration.zero;
-    final duration = initialized ? c!.value.duration : Duration.zero;
+    final position = initialized ? c.value.position : Duration.zero;
+    final duration = initialized ? c.value.duration : Duration.zero;
     final remaining = duration - position;
-    final isBuffering = initialized && c!.value.isBuffering;
+    final isBuffering = initialized && c.value.isBuffering;
 
-    return WillPopScope(
-      onWillPop: _onWillPop,
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        await _onWillPop();
+        if (mounted) navigator.pop();
+      },
       child: Scaffold(
         backgroundColor: Colors.black,
         body: GestureDetector(
@@ -2308,9 +2250,9 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                             ? FittedBox(
                                 fit: BoxFit.cover,
                                 child: SizedBox(
-                                  width: c!.value.size.width,
-                                  height: c!.value.size.height,
-                                  child: VideoPlayer(c!),
+                                  width: c.value.size.width,
+                                  height: c.value.size.height,
+                                  child: VideoPlayer(c),
                                 ),
                               )
                             : const SizedBox.shrink(),
@@ -2439,7 +2381,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(width: 44),
                       _SeekControlButton(
-                        icon: c!.value.isPlaying
+                        icon: c.value.isPlaying
                             ? Icons.pause_circle_filled
                             : Icons.play_circle_fill,
                         size: 70,
@@ -2488,7 +2430,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                             ),
                           ),
                           VideoProgressIndicator(
-                            c!,
+                            c,
                             allowScrubbing: true,
                             padding: const EdgeInsets.only(bottom: 8),
                             colors: const VideoProgressColors(
@@ -2508,9 +2450,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                               IconButton(
                                 onPressed: _toggleMute,
                                 icon: Icon(
-                                  _muted
-                                      ? Icons.volume_off
-                                      : Icons.volume_up,
+                                  _muted ? Icons.volume_off : Icons.volume_up,
                                   color: Colors.white70,
                                   size: 20,
                                 ),
@@ -2671,9 +2611,7 @@ class _LiveChatPanel extends StatelessWidget {
                   tooltip: state._chatInputExpanded
                       ? 'Collapse chat input'
                       : 'Expand chat input',
-                  onPressed: () => state.setState(
-                    () => state._chatInputExpanded = !state._chatInputExpanded,
-                  ),
+                  onPressed: state._toggleChatInput,
                   icon: Icon(
                     state._chatInputExpanded
                         ? Icons.unfold_less

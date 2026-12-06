@@ -88,19 +88,38 @@ class MediaItem {
       return env.resolveImageUrl(raw);
     }
 
+    const scenes = <String, String>{
+      '167': 'ruin-hero',
+      '166': 'those-focking-nigerians-hero',
+      '165': 'against-creation',
+      '164': 'traffick',
+      '163': 'quicksand-hero',
+      '170': 'the-mountain-holiday',
+      '168': 'sons-of-adam'
+    };
+    final scene = scenes[(json['id'] ?? '').toString()];
+    final minutes = int.tryParse((json['runtimeMinutes'] ?? '').toString());
     return MediaItem(
       id: (json['id'] ?? '').toString(),
       title: (json['title'] ?? json['name'] ?? 'Untitled').toString(),
       description: (json['description'] ?? '').toString(),
       type: (json['type'] ?? 'MOVIE').toString(),
       thumbnailUrl: pickImage(),
-      bannerUrl: env.resolveImageUrl(
-          (json['heroUrl'] ?? json['backdropUrl'] ?? pickImage()).toString()),
+      bannerUrl: scene != null
+          ? 'assets/images/$scene.webp'
+          : env.resolveImageUrl((json['heroUrl'] ??
+                  json['backdropUrl'] ??
+                  json['thumbnailUrl'] ??
+                  pickImage())
+              .toString()),
       genres: ((json['genres'] as List?) ?? const [])
           .map((e) => e.toString())
           .toList(),
       releaseYear: int.tryParse((json['releaseYear'] ?? '').toString()),
-      durationLabel: json['durationLabel']?.toString(),
+      durationLabel: json['durationLabel']?.toString() ??
+          (minutes == null
+              ? null
+              : '${minutes ~/ 60 > 0 ? '${minutes ~/ 60}h ' : ''}${minutes % 60}m'),
       rating: (json['rating'] ?? json['maturityRating'])?.toString(),
       playbackUrl: (json['playbackUrl'] ?? json['url'])?.toString(),
       sources: ((json['assetVersions'] as List?) ?? const [])
@@ -431,7 +450,7 @@ class PpvTicket {
   final DateTime? expiresAt;
 
   int? get daysLeft =>
-      expiresAt == null ? null : expiresAt!.difference(DateTime.now()).inDays;
+      expiresAt?.difference(DateTime.now()).inDays;
 
   static PpvTicket? fromPurchaseJson(Map<String, dynamic> json) {
     final titleJson = json['title'];

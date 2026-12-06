@@ -133,7 +133,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     ),
                   ),
                   Expanded(
-                    child: Text('PRODUCTION MEMOS',
+                    child: Text('Notifications',
                         style: CsTokens.display(size: 22)),
                   ),
                   if (unreadCount > 0) ...[
@@ -149,7 +149,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       behavior: HitTestBehavior.opaque,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Text('MARK ALL',
+                        child: Text('Read all',
                             style: CsTokens.mono(
                                 size: 10,
                                 color: CsTokens.rust,
@@ -163,8 +163,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             Expanded(
               child: _loading
                   ? const Center(
-                      child:
-                          CircularProgressIndicator(color: CsTokens.rust))
+                      child: CircularProgressIndicator(color: CsTokens.rust))
                   : _items.isEmpty
                       ? _EmptyState(onRefresh: _load)
                       : RefreshIndicator(
@@ -172,10 +171,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           onRefresh: _load,
                           child: ListView.separated(
                             controller: _scroll,
-                            padding:
-                                const EdgeInsets.fromLTRB(14, 14, 14, 24),
-                            itemCount:
-                                _items.length + (_loadingMore ? 1 : 0),
+                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                            itemCount: _items.length + (_loadingMore ? 1 : 0),
                             separatorBuilder: (_, __) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (context, i) {
@@ -195,8 +192,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               }
                               final n = _items[i];
                               return _MemoTile(
-                                  notification: n,
-                                  onTap: () => _markRead(n));
+                                  notification: n, onTap: () => _markRead(n));
                             },
                           ),
                         ),
@@ -241,7 +237,8 @@ class _MemoTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 5, color: unread ? CsTokens.rust : CsTokens.panel),
+              Container(
+                  width: 5, color: unread ? CsTokens.rust : CsTokens.panel),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
@@ -250,7 +247,8 @@ class _MemoTile extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          CsSlug(_kind, size: 9,
+                          CsSlug(_kind,
+                              size: 9,
                               color:
                                   unread ? CsTokens.rust : CsTokens.mutedInk),
                           const Spacer(),
@@ -327,9 +325,10 @@ class _EmptyState extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CsSlug('Memo board clear'),
+                  const CsSlug('You’re all caught up'),
                   const SizedBox(height: 6),
-                  Text('NO MEMOS YET', style: CsTokens.display(size: 28)),
+                  Text('No notifications yet',
+                      style: CsTokens.display(size: 28)),
                   const SizedBox(height: 4),
                   const Text("We'll pin one here when something happens.",
                       style: CsTokens.body),

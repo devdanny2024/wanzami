@@ -94,8 +94,8 @@ class _HomeShellPageState extends State<HomeShellPage> {
 
   Future<void> _play(MediaItem item, MediaEpisode? episode) async {
     if (widget.isGuest) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Sign in to watch this title.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sign in to watch this title.')));
       widget.onRequireLogin?.call();
       return;
     }
@@ -232,18 +232,20 @@ class _HomeShellPageState extends State<HomeShellPage> {
               right: 0,
               child: SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 8, top: 8),
+                  padding: const EdgeInsets.only(right: 14, top: 14),
                   child: GestureDetector(
                     onTap: widget.onRequireLogin,
                     behavior: HitTestBehavior.opaque,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: CsTokens.paper,
+                        color: CsTokens.panel,
+                        borderRadius: BorderRadius.circular(10),
                         border: CsTokens.border(2),
                       ),
                       child: Text(
-                        'SIGN IN',
+                        'Sign in',
                         style: CsTokens.mono(size: 11, weight: FontWeight.w800),
                       ),
                     ),
@@ -253,61 +255,65 @@ class _HomeShellPageState extends State<HomeShellPage> {
             )
           else
             Positioned(
-            top: 0,
-            right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8, top: 2),
-                child: Semantics(
-                  button: true,
-                  label: 'Notifications',
-                  child: GestureDetector(
-                    onTap: _openNotifications,
-                    behavior: HitTestBehavior.opaque,
-                    child: SizedBox(
-                      width: CsTokens.touchTarget,
-                      height: CsTokens.touchTarget,
-                      child: Center(
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: CsTokens.paper,
-                                border: CsTokens.border(2),
-                              ),
-                              child: const Icon(
-                                Icons.notifications_outlined,
-                                size: 18,
-                                color: CsTokens.ink,
-                              ),
-                            ),
-                            if (_unreadCount > 0)
-                              Positioned(
-                                top: -6,
-                                right: -6,
-                                child: Container(
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: const BoxDecoration(
-                                    color: CsTokens.rust,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  constraints: const BoxConstraints(
-                                      minWidth: 16, minHeight: 16),
-                                  child: Text(
-                                    _unreadCount > 99 ? '99+' : '$_unreadCount',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
+              top: 0,
+              right: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 14, top: 10),
+                  child: Semantics(
+                    button: true,
+                    label: 'Notifications',
+                    child: GestureDetector(
+                      onTap: _openNotifications,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(
+                        width: CsTokens.touchTarget,
+                        height: CsTokens.touchTarget,
+                        child: Center(
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: CsTokens.panel,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: CsTokens.border(2),
+                                ),
+                                child: const Icon(
+                                  Icons.notifications_outlined,
+                                  size: 18,
+                                  color: CsTokens.ink,
                                 ),
                               ),
-                          ],
+                              if (_unreadCount > 0)
+                                Positioned(
+                                  top: -6,
+                                  right: -6,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: const BoxDecoration(
+                                      color: CsTokens.rust,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    constraints: const BoxConstraints(
+                                        minWidth: 16, minHeight: 16),
+                                    child: Text(
+                                      _unreadCount > 99
+                                          ? '99+'
+                                          : '$_unreadCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -315,7 +321,6 @@ class _HomeShellPageState extends State<HomeShellPage> {
                 ),
               ),
             ),
-          ),
         ],
       ),
       bottomNavigationBar: CsNavBar(
@@ -323,12 +328,15 @@ class _HomeShellPageState extends State<HomeShellPage> {
         onSelect: (value) => setState(() => _tabIndex = value),
         items: [
           const CsNavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
-          const CsNavItem(Icons.menu_book_outlined, Icons.menu_book_rounded, 'Catalogue'),
-          const CsNavItem(Icons.sensors_outlined, Icons.sensors_rounded, 'Live'),
+          const CsNavItem(
+              Icons.menu_book_outlined, Icons.menu_book_rounded, 'Discover'),
+          const CsNavItem(
+              Icons.sensors_outlined, Icons.sensors_rounded, 'Live'),
           if (!widget.isGuest) ...[
+            const CsNavItem(Icons.local_activity_outlined,
+                Icons.local_activity_rounded, 'Library'),
             const CsNavItem(
-                Icons.local_activity_outlined, Icons.local_activity_rounded, 'Tickets'),
-            const CsNavItem(Icons.person_outline, Icons.person_rounded, 'Profile'),
+                Icons.person_outline, Icons.person_rounded, 'Profile'),
           ],
         ],
       ),

@@ -3,8 +3,10 @@ import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/callsheet_tokens.dart';
+import '../../../core/theme/cs_skeletons.dart';
 import '../../../core/theme/network_image_with_skeleton.dart';
 import '../../../core/widgets/callsheet_kit.dart';
+import '../../../core/widgets/cinema_identity.dart';
 import '../../content/data/content_models.dart';
 import '../../content/data/content_repository.dart';
 
@@ -76,13 +78,14 @@ class _HomePageState extends State<HomePage> {
     }
 
     final results = await Future.wait([
-      safeFetch<MediaItem>(
-          'titles', () => widget.repository.fetchTitles(profileId: widget.profileId)),
+      safeFetch<MediaItem>('titles',
+          () => widget.repository.fetchTitles(profileId: widget.profileId)),
       safeFetch<LiveEvent>('live events',
           () => widget.repository.fetchLiveEvents(profileId: widget.profileId)),
       safeFetch<ContinueWatchingItem>(
         'continue watching',
-        () => widget.repository.fetchContinueWatching(profileId: widget.profileId),
+        () => widget.repository
+            .fetchContinueWatching(profileId: widget.profileId),
       ),
     ]);
     return _HomePayload(
@@ -115,624 +118,346 @@ class _HomePageState extends State<HomePage> {
         builder: (context, snapshot) {
           final loading = snapshot.connectionState == ConnectionState.waiting;
           final items = snapshot.data?.items ?? const <MediaItem>[];
-          final live = snapshot.data?.liveEvents.where((e) => e.isLive).toList() ??
-              const <LiveEvent>[];
+          final live =
+              snapshot.data?.liveEvents.where((e) => e.isLive).toList() ??
+                  const <LiveEvent>[];
           final continueWatching =
               snapshot.data?.continueWatching ?? const <ContinueWatchingItem>[];
 
-          return CustomScrollView(
-            slivers: [
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _CsTopBarDelegate(
-                  onOpenSearch: widget.onOpenSearch,
-                  onOpenProfile: widget.onOpenProfile,
-                ),
-              ),
-              if (loading)
-                const SliverToBoxAdapter(child: _CsHomeSkeleton())
-              else if (items.isEmpty && continueWatching.isEmpty && live.isEmpty)
-                const SliverFillRemaining(
-                  child: Center(
-                    child: CsSlug('Nothing on the call sheet yet'),
+          return RefreshIndicator(
+              color: CsTokens.brand,
+              onRefresh: () async {
+                final next = _load();
+                setState(() => _future = next);
+                await next;
+              },
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _CsTopBarDelegate(
+                      onOpenSearch: widget.onOpenSearch,
+                      onOpenProfile: widget.onOpenProfile,
+                    ),
                   ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: _CsHomeBody(
-                    items: items,
-                    live: live,
-                    continueWatching: continueWatching,
-                    onOpen: widget.onOpen,
-                    onOpenLive: _openLiveAsItem,
-                  ),
-                ),
-            ],
-          );
+                  if (loading)
+                    const SliverToBoxAdapter(child: _CsHomeSkeleton())
+                  else if (items.isEmpty &&
+                      continueWatching.isEmpty &&
+                      live.isEmpty)
+                    const SliverFillRemaining(
+                      child: Center(
+                        child: CsSlug(
+                            'Your next story is on its way. Check your connection and try again.'),
+                      ),
+                    )
+                  else
+                    SliverToBoxAdapter(
+                      child: _CsHomeBody(
+                        items: items,
+                        live: live,
+                        continueWatching: continueWatching,
+                        onOpen: widget.onOpen,
+                        onOpenLive: _openLiveAsItem,
+                      ),
+                    ),
+                ],
+              ));
         },
       ),
     );
   }
 }
 
-/// True when a duration label ("1h 52m", "95m") reads as feature-length
-/// (60 minutes or more). Unknown formats return false.
-bool _isFeatureLength(String? durationLabel) {
-  if (durationLabel == null || durationLabel.trim().isEmpty) return false;
-  final label = durationLabel.toLowerCase();
-  final hours = RegExp(r'(\d+)\s*h').firstMatch(label);
-  if (hours != null && int.parse(hours.group(1)!) >= 1) return true;
-  final mins = RegExp(r'(\d+)\s*m').firstMatch(label);
-  return mins != null && int.parse(mins.group(1)!) >= 60;
-}
-
 class _CsHomeBody extends StatelessWidget {
-  const _CsHomeBody({
-    required this.items,
-    required this.live,
-    required this.continueWatching,
-    required this.onOpen,
-    required this.onOpenLive,
-  });
-
+  const _CsHomeBody(
+      {required this.items,
+      required this.live,
+      required this.continueWatching,
+      required this.onOpen,
+      required this.onOpenLive});
   final List<MediaItem> items;
   final List<LiveEvent> live;
   final List<ContinueWatchingItem> continueWatching;
   final ValueChanged<MediaItem> onOpen;
   final ValueChanged<LiveEvent> onOpenLive;
-
   @override
   Widget build(BuildContext context) {
-    final featured =
-        items.isNotEmpty ? items.first : continueWatching.first.item;
+    final featured = items.isNotEmpty
+        ? items.first
+        : continueWatching.isNotEmpty
+            ? continueWatching.first.item
+            : null;
     final movies = items.where((e) => !e.isSeries).toList();
     final series = items.where((e) => e.isSeries).toList();
-
-    // QA item 9: the hero label must reflect the format, never a hard-coded
-    // "feature". Derived from metadata: series vs runtime length.
-    final featuredFormat = featured.isSeries
-        ? 'Series'
-        : _isFeatureLength(featured.durationLabel)
-            ? 'Feature-length'
-            : (featured.durationLabel == null ? 'Now showing' : 'Short film');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Featured presentation.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CsSlug('Scene 01 · $featuredFormat'),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: () => onOpen(featured),
-                child: CsBox(
-                  shadow: 5,
-                  borderWidth: CsTokens.borderWidthHeavy,
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Stack(
-                      fit: StackFit.expand,
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (featured != null)
+        SizedBox(
+            height: 470,
+            child: Stack(fit: StackFit.expand, children: [
+              NetworkImageWithSkeleton(url: featured.bannerUrl),
+              const DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                    Color(0x050C0D0F),
+                    Color(0x400C0D0F),
+                    CsTokens.paper
+                  ],
+                          stops: [
+                    0,
+                    .35,
+                    1
+                  ]))),
+              Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: 18,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        NetworkImageWithSkeleton(
-                          url: featured.bannerUrl,
-                          variant: CsSkeletonVariant.countdown,
-                        ),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.transparent,
-                                Color(0xD9000000),
-                              ],
-                              stops: [0.0, 0.55, 1.0],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 8,
-                          left: 8,
-                          child: CsSticker(
-                            featured.isPpv ? 'Now selling' : 'Now showing',
-                          ),
-                        ),
-                        Positioned(
-                          left: 10,
-                          right: 10,
-                          bottom: 8,
-                          child: Text(
-                            featured.title.toUpperCase(),
-                            maxLines: 1,
+                        const CsSlug('IN THE SPOTLIGHT',
+                            size: 10, color: CsTokens.brand),
+                        const SizedBox(height: 10),
+                        Text(featured.title,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: CsTokens.display(size: 30, color: Colors.white),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Continue watching.
-        if (continueWatching.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14),
-            child: CsSlug('Continue watching'),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 128,
+                            style: CsTokens.display(size: 38)),
+                        const SizedBox(height: 10),
+                        Text(
+                            [
+                              if (featured.releaseYear != null)
+                                '${featured.releaseYear}',
+                              ...featured.genres.take(2),
+                              if (featured.durationLabel != null)
+                                featured.durationLabel!
+                            ].join('  ·  '),
+                            style: CsTokens.mono(size: 12)),
+                        const SizedBox(height: 12),
+                        Text(featured.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: CsTokens.body.copyWith(fontSize: 13)),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                                onPressed: () => onOpen(featured),
+                                icon: const Icon(Icons.play_arrow_rounded),
+                                label: Text(featured.isPpv
+                                    ? 'Discover this film'
+                                    : 'Explore this story'))),
+                      ])),
+            ])),
+      if (continueWatching.isNotEmpty) ...[
+        const _RailTitle('Continue watching'),
+        SizedBox(
+            height: 157,
             child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              itemCount: continueWatching.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (_, i) {
-                final entry = continueWatching[i];
-                return _ResumeCard(entry: entry, onTap: () => onOpen(entry.item));
-              },
-            ),
-          ),
-        ],
-
-        // Live now.
-        if (live.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14),
-            child: CsSlug('On air · live now'),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: continueWatching.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) {
+                  final entry = continueWatching[i];
+                  return SizedBox(
+                      width: 220,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                                height: 124,
+                                child: _StillCard(
+                                    item: entry.item,
+                                    onTap: () => onOpen(entry.item))),
+                            LinearProgressIndicator(
+                                value: entry.completionPercent
+                                    .clamp(0, 1)
+                                    .toDouble(),
+                                color: CsTokens.brand,
+                                backgroundColor: CsTokens.panel,
+                                minHeight: 3),
+                            const SizedBox(height: 8),
+                            Text(entry.item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    CsTokens.bodyBold.copyWith(fontSize: 12)),
+                          ]));
+                })),
+      ],
+      if (items.isNotEmpty)
+        _CinemaRail(
+            title: 'Stories worth staying in for',
+            items: items.take(12).toList(),
+            onOpen: onOpen),
+      if (movies.isNotEmpty)
+        _CinemaRail(
+            title: 'A world of cinema',
+            items: movies.take(12).toList(),
+            onOpen: onOpen),
+      if (series.isNotEmpty)
+        _CinemaRail(
+            title: 'One more episode',
+            items: series.take(12).toList(),
+            onOpen: onOpen),
+      if (live.isNotEmpty) ...[
+        const _RailTitle('Happening live'),
+        SizedBox(
             height: 140,
             child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              itemCount: live.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (_, i) {
-                final event = live[i];
-                return _LiveCard(event: event, onTap: () => onOpenLive(event));
-              },
-            ),
-          ),
-        ],
-
-        // Trending film strip.
-        if (items.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          CsFilmStrip(
-            caption: 'Reel A · Trending now',
-            height: 92,
-            itemCount: items.take(12).length,
-            itemBuilder: (_, i) {
-              final item = items[i];
-              return _FilmFrame(item: item, onTap: () => onOpen(item));
-            },
-          ),
-        ],
-
-        // The slate.
-        if (movies.isNotEmpty)
-          _PosterRail(
-            slug: 'The slate · Films',
-            items: movies.take(12).toList(),
-            onOpen: onOpen,
-          ),
-        if (series.isNotEmpty)
-          _PosterRail(
-            slug: 'The slate · Series',
-            items: series.take(12).toList(),
-            onOpen: onOpen,
-          ),
-        if (items.length > 1)
-          _PosterRail(
-            slug: 'Fresh prints · New on Wanzami',
-            items: items.skip(1).take(12).toList(),
-            onOpen: onOpen,
-          ),
-
-        const SizedBox(height: 28),
-        Center(
-          child: CsSlug('End of programme · roll credits', size: 10),
-        ),
-        const SizedBox(height: 96),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: live.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => Semantics(
+                    button: true,
+                    label: live[i].title,
+                    child: GestureDetector(
+                        onTap: () => onOpenLive(live[i]),
+                        child: SizedBox(
+                            width: 240,
+                            child: CsBox(
+                                child: Stack(fit: StackFit.expand, children: [
+                              NetworkImageWithSkeleton(
+                                  url: live[i].thumbnailUrl ?? ''),
+                              const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                    Colors.transparent,
+                                    Color(0xDD000000)
+                                  ]))),
+                              const Positioned(
+                                  top: 10, left: 10, child: CsSticker('Live')),
+                              Positioned(
+                                  left: 12,
+                                  right: 12,
+                                  bottom: 12,
+                                  child: Text(live[i].title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: CsTokens.bodyBold)),
+                            ]))))))),
       ],
-    );
+      const SizedBox(height: 40),
+      const Center(child: CinemaWordmark(size: 17)),
+      const SizedBox(height: 12),
+      const Center(child: CsSlug('African stories. A global stage.', size: 12)),
+      const SizedBox(height: 40),
+    ]);
   }
 }
 
-class _ResumeCard extends StatelessWidget {
-  const _ResumeCard({required this.entry, required this.onTap});
-
-  final ContinueWatchingItem entry;
-  final VoidCallback onTap;
-
+class _RailTitle extends StatelessWidget {
+  const _RailTitle(this.title);
+  final String title;
   @override
-  Widget build(BuildContext context) {
-    final percent = entry.completionPercent.clamp(0.02, 1.0);
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 176,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CsBox(
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    NetworkImageWithSkeleton(
-                        url: entry.item.thumbnailUrl, decodeWidth: 360),
-                    Align(
-                      alignment: Alignment.bottomLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: percent.toDouble(),
-                        child: Container(height: 4, color: CsTokens.brand),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              entry.item.title.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CsTokens.mono(size: 10, color: CsTokens.ink),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 14),
+      child: Text(title, style: CsTokens.display(size: 21)));
 }
 
-class _LiveCard extends StatelessWidget {
-  const _LiveCard({required this.event, required this.onTap});
-
-  final LiveEvent event;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 220,
-        child: CsBox(
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                NetworkImageWithSkeleton(
-                    url: event.thumbnailUrl ?? '', decodeWidth: 440),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0xCC000000)],
-                      stops: [0.5, 1.0],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 7,
-                  left: 7,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    color: CsTokens.rust,
-                    child: const Text(
-                      'ON AIR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  bottom: 6,
-                  child: Text(
-                    event.title.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: CsTokens.display(size: 16, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilmFrame extends StatelessWidget {
-  const _FilmFrame({required this.item, required this.onTap});
-
-  final MediaItem item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 156,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            NetworkImageWithSkeleton(url: item.thumbnailUrl, decodeWidth: 320),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xCC000000)],
-                  stops: [0.55, 1.0],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 6,
-              right: 6,
-              bottom: 4,
-              child: Text(
-                item.title.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: CsTokens.mono(
-                  size: 9,
-                  color: Colors.white,
-                  weight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PosterRail extends StatelessWidget {
-  const _PosterRail({
-    required this.slug,
-    required this.items,
-    required this.onOpen,
-  });
-
-  final String slug;
+class _CinemaRail extends StatelessWidget {
+  const _CinemaRail(
+      {required this.title, required this.items, required this.onOpen});
+  final String title;
   final List<MediaItem> items;
   final ValueChanged<MediaItem> onOpen;
-
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 22),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: CsSlug(slug),
-        ),
-        const SizedBox(height: 8),
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _RailTitle(title),
         SizedBox(
-          height: 196,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (_, i) {
-              final item = items[i];
-              return GestureDetector(
-                onTap: () => onOpen(item),
-                child: SizedBox(
-                  width: 118,
-                  child: CsBox(
-                    borderWidth: 2,
-                    child: AspectRatio(
-                      aspectRatio: 2 / 3,
-                      child: Stack(
-                        fit: StackFit.expand,
+            height: 173,
+            child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => SizedBox(
+                    width: 235,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          NetworkImageWithSkeleton(
-                              url: item.thumbnailUrl, decodeWidth: 260),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Colors.transparent, Color(0xCC000000)],
-                                stops: [0.6, 1.0],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: 6,
-                            right: 6,
-                            bottom: 5,
-                            child: Text(
-                              item.title.toUpperCase(),
-                              maxLines: 2,
+                          SizedBox(
+                              height: 132,
+                              child: _StillCard(
+                                  item: items[i],
+                                  onTap: () => onOpen(items[i]))),
+                          const SizedBox(height: 9),
+                          Text(items[i].title,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: CsTokens.mono(
-                                size: 9,
-                                color: Colors.white,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
+                              style: CsTokens.bodyBold.copyWith(fontSize: 13)),
+                        ])))),
+      ]);
+}
+
+class _StillCard extends StatelessWidget {
+  const _StillCard({required this.item, required this.onTap});
+  final MediaItem item;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+      button: true,
+      label: item.title,
+      child: GestureDetector(
+          onTap: onTap,
+          child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Stack(fit: StackFit.expand, children: [
+                NetworkImageWithSkeleton(url: item.bannerUrl, decodeWidth: 480),
+                if (item.isPpv)
+                  const Positioned(
+                      top: 8, left: 8, child: CsSticker('Premiere')),
+              ]))));
 }
 
 class _CsTopBarDelegate extends SliverPersistentHeaderDelegate {
   _CsTopBarDelegate({this.onOpenSearch, this.onOpenProfile});
-
-  final VoidCallback? onOpenSearch;
-  final VoidCallback? onOpenProfile;
-
+  final VoidCallback? onOpenSearch, onOpenProfile;
   @override
-  double get maxExtent => 100;
-
+  double get minExtent => 96;
   @override
-  double get minExtent => 100;
-
+  double get maxExtent => 96;
   @override
   Widget build(
-      BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      decoration: BoxDecoration(
-        color: CsTokens.paper,
-        border: Border(bottom: CsTokens.side(CsTokens.borderWidthHeavy)),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 44, 8, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Image.asset(
-                  'assets/images/wanzami_logo.png',
-                  width: 30,
-                  height: 30,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'WANZAMI SHOWCASE',
-                        style: CsTokens.mono(
-                            size: 12,
-                            color: CsTokens.ink,
-                            weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 3),
-                      CsSlug('Scene 1, Act 1', size: 9),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _InkIconButton(icon: Icons.search, label: 'Search', onTap: onOpenSearch),
-          _InkIconButton(
-              icon: Icons.person_outline, label: 'Profile', onTap: onOpenProfile),
-        ],
-      ),
-    );
-  }
-
+          BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      Container(
+          color: CsTokens.paper,
+          padding: const EdgeInsets.fromLTRB(20, 30, 100, 6),
+          child: Row(children: [
+            const Expanded(child: CinemaWordmark(size: 22)),
+            IconButton(
+                tooltip: 'Search movies and series',
+                onPressed: onOpenSearch,
+                icon: const Icon(Icons.search_rounded, color: CsTokens.ink)),
+          ]));
   @override
-  bool shouldRebuild(covariant _CsTopBarDelegate oldDelegate) => false;
-}
-
-class _InkIconButton extends StatelessWidget {
-  const _InkIconButton({required this.icon, required this.label, this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: CsTokens.touchTarget,
-          height: CsTokens.touchTarget,
-          child: Center(
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(border: CsTokens.border(2)),
-              child: Icon(icon, size: 18, color: CsTokens.ink),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  bool shouldRebuild(covariant _CsTopBarDelegate oldDelegate) =>
+      oldDelegate.onOpenSearch != onOpenSearch;
 }
 
 class _CsHomeSkeleton extends StatelessWidget {
   const _CsHomeSkeleton();
-
   @override
-  Widget build(BuildContext context) {
-    Widget block(double height, {double? width}) => Container(
-          height: height,
-          width: width,
-          decoration: BoxDecoration(
-            color: CsTokens.panel,
-            border: CsTokens.border(2),
-          ),
-        );
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          block(14, width: 180),
-          const SizedBox(height: 10),
-          AspectRatio(aspectRatio: 16 / 9, child: block(10)),
-          const SizedBox(height: 24),
-          block(14, width: 140),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: AspectRatio(aspectRatio: 16 / 9, child: block(10))),
-              const SizedBox(width: 10),
-              Expanded(child: AspectRatio(aspectRatio: 16 / 9, child: block(10))),
-            ],
-          ),
-          const SizedBox(height: 24),
-          block(120),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(children: [
+        const SizedBox(height: 430, child: CsCountdownSkeleton()),
+        for (var i = 0; i < 2; i++)
+          const Padding(
+              padding: EdgeInsets.all(20),
+              child: SizedBox(
+                  height: 140,
+                  child: Row(children: [
+                    Expanded(child: CsDevelopingSkeleton()),
+                    SizedBox(width: 12),
+                    Expanded(child: CsDevelopingSkeleton()),
+                  ]))),
+      ]);
 }

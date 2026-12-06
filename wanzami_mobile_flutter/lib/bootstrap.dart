@@ -13,6 +13,7 @@ Future<void> bootstrap() async {
     DeviceOrientation.portraitUp,
   ]);
 
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF0C0D0F), systemNavigationBarIconBrightness: Brightness.light));
   final env = AppEnv.fromDefines();
   runApp(WanzamiApp(env: env));
 }

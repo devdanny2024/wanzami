@@ -23,7 +23,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      FLUTTER_VERSION: '3.29.3'
+      FLUTTER_VERSION: '3.47.5'
       APP_DIR: wanzami_mobile_flutter
     steps:
       - name: Checkout
@@ -74,6 +74,12 @@ jobs:
       - name: Pub get
         working-directory: ${{ env.APP_DIR }}
         run: flutter pub get
+
+      - name: Analyze and test
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter analyze
+          flutter test
 
       - name: Build App Bundle
         if: ${{ inputs.build_aab }}

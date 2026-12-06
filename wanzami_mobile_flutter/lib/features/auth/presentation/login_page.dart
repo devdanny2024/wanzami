@@ -10,6 +10,8 @@ import '../../../core/env/app_env.dart';
 import '../../../core/platform/ios_web_auth.dart';
 import '../../../core/theme/callsheet_tokens.dart';
 import '../../../core/widgets/callsheet_kit.dart';
+import '../../../core/widgets/cinema_identity.dart';
+import '../../../core/widgets/cinema_auth.dart';
 import 'auth_controller.dart';
 
 /// Login — "crew sign-in", FORM W-01 on the call sheet.
@@ -32,6 +34,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
 
@@ -41,9 +44,8 @@ class _LoginPageState extends State<LoginPage> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: CsTokens.paper,
-        shape: Border.fromBorderSide(CsTokens.side(CsTokens.borderWidthHeavy)),
-        title: Text('REQUEST A REPRINT',
-            style: CsTokens.display(size: 24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Reset your password', style: CsTokens.display(size: 24)),
         content: TextField(
           controller: c,
           keyboardType: TextInputType.emailAddress,
@@ -53,11 +55,11 @@ class _LoginPageState extends State<LoginPage> {
             hintText: 'Enter your email',
             hintStyle: const TextStyle(color: CsTokens.mutedInk),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.zero,
+              borderRadius: BorderRadius.circular(12),
               borderSide: CsTokens.side(2),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.zero,
+              borderRadius: BorderRadius.circular(12),
               borderSide: CsTokens.side(2.5),
             ),
           ),
@@ -85,13 +87,17 @@ class _LoginPageState extends State<LoginPage> {
 
     if (widget.controller.status == AuthStatus.error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.controller.errorMessage ?? 'Unable to send reset email')),
+        SnackBar(
+            content: Text(widget.controller.errorMessage ??
+                'Unable to send reset email')),
       );
       return;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('If that account exists, reset instructions were sent to $email.')),
+      SnackBar(
+          content: Text(
+              'If that account exists, reset instructions were sent to $email.')),
     );
   }
 
@@ -114,9 +120,11 @@ class _LoginPageState extends State<LoginPage> {
   // Google redirects to the backend HTTPS bridge which forwards code+state
   // back to the wanzami:// scheme captured by ASWebAuthenticationSession.
   Future<void> _startGoogleSigninWeb() async {
-    const callbackUri = 'https://api.wanzami.tv/api/auth/google/mobile-callback';
+    const callbackUri =
+        'https://api.wanzami.tv/api/auth/google/mobile-callback';
     try {
-      final authUrl = await widget.controller.getGoogleAuthUrl(redirectUri: callbackUri);
+      final authUrl =
+          await widget.controller.getGoogleAuthUrl(redirectUri: callbackUri);
       if (authUrl.isEmpty) throw Exception('Failed to get Google auth URL.');
       final result = await IosWebAuth.authenticate(
         url: authUrl,
@@ -124,10 +132,14 @@ class _LoginPageState extends State<LoginPage> {
       );
       final uri = Uri.parse(result);
       final error = uri.queryParameters['error'];
-      if (error != null && error.isNotEmpty) throw Exception('Google sign-in cancelled or failed.');
+      if (error != null && error.isNotEmpty) {
+        throw Exception('Google sign-in cancelled or failed.');
+      }
       final code = uri.queryParameters['code'];
       final state = uri.queryParameters['state'];
-      if (code == null || code.isEmpty) throw Exception('No authorization code received.');
+      if (code == null || code.isEmpty) {
+        throw Exception('No authorization code received.');
+      }
       await widget.controller.loginWithGoogleCode(
         code: code,
         state: state,
@@ -196,7 +208,8 @@ class _LoginPageState extends State<LoginPage> {
       if (account == null) return;
       final authCode = account.serverAuthCode;
       if (authCode == null || authCode.isEmpty) {
-        throw Exception('Google did not return serverAuthCode for the configured client.');
+        throw Exception(
+            'Google did not return serverAuthCode for the configured client.');
       }
       await widget.controller.loginWithGoogleAuthCode(authCode);
     } catch (e) {
@@ -208,280 +221,109 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: CsTokens.paper,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const CsPageHeader(title: 'Wanzami TV', chip: 'Form W-01'),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
-                child: _Appear(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const CsSlug('Crew sign-in · INT. Wanzami Cinema'),
-                      const SizedBox(height: 8),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                                text: 'WELCOME TO\n',
-                                style: CsTokens.display(size: 40)),
-                            TextSpan(
-                              text: 'CINEMA\nREIMAGINED.',
-                              style: CsTokens.display(
-                                  size: 40, color: CsTokens.rust),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      _CsField(
-                        label: 'Email',
-                        controller: _email,
-                        hint: 'you@setlife.com',
-                        keyboardType: TextInputType.emailAddress,
-                      ),
-                      const SizedBox(height: 12),
-                      _CsField(
-                        label: 'Password',
-                        controller: _password,
-                        hint: '••••••••',
-                        obscure: true,
-                      ),
-                      const SizedBox(height: 16),
-                      AnimatedBuilder(
-                        animation: widget.controller,
-                        builder: (_, __) {
-                          final loading =
-                              widget.controller.status == AuthStatus.loading;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (widget.controller.status == AuthStatus.error)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: Text(
-                                    (widget.controller.errorMessage ??
-                                            'Unable to sign in')
-                                        .toUpperCase(),
-                                    style: CsTokens.mono(
-                                        size: 10, color: CsTokens.rust),
-                                  ),
-                                ),
-                              CsButton(
-                                loading ? 'Signing in…' : 'Sign in →',
-                                expand: true,
-                                onTap: loading
-                                    ? () {}
-                                    : () => widget.controller.login(
-                                          _email.text.trim(),
-                                          _password.text,
-                                        ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: _forgotPassword,
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            'FORGOT PASSWORD · REQUEST A REPRINT',
-                            style: CsTokens.mono(size: 10)
-                                .copyWith(decoration: TextDecoration.underline),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const _CsOrDivider(),
-                      const SizedBox(height: 14),
-                      _CsSocialButton(
-                        label: 'Continue with Google',
-                        icon: const _GoogleMark(),
-                        onTap: _startGoogleSignin,
-                      ),
-                      const SizedBox(height: 10),
-                      _CsSocialButton(
-                        label: 'Continue with Apple',
-                        icon: const Icon(Icons.apple,
-                            color: CsTokens.ink, size: 20),
-                        onTap: _startAppleSignin,
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          GestureDetector(
-                            onTap: widget.onShowRegister,
-                            behavior: HitTestBehavior.opaque,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Text(
-                                'NEW CREW? REGISTER →',
-                                style: CsTokens.mono(
-                                  size: 11,
-                                  color: CsTokens.ink,
-                                  weight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const CsStamp('Approved'),
-                        ],
-                      ),
-                      if (widget.onBrowseAsGuest != null) ...[
-                        const SizedBox(height: 6),
-                        Center(
-                          child: GestureDetector(
-                            onTap: widget.onBrowseAsGuest,
-                            behavior: HitTestBehavior.opaque,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Text(
-                                'BROWSE WITHOUT AN ACCOUNT',
-                                style: CsTokens.mono(size: 11, color: CsTokens.mutedInk)
-                                    .copyWith(decoration: TextDecoration.underline),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Appear extends StatelessWidget {
-  const _Appear({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.easeOut,
-      builder: (context, value, _) => Opacity(
-        opacity: value,
-        child: Transform.translate(offset: Offset(0, 12 * (1 - value)), child: child),
-      ),
-    );
-  }
-}
-
-/// Ink-bordered field with the mono label printed inside the frame.
-class _CsField extends StatelessWidget {
-  const _CsField({
-    required this.label,
-    required this.controller,
-    required this.hint,
-    this.obscure = false,
-    this.keyboardType,
-  });
-
-  final String label;
-  final TextEditingController controller;
-  final String hint;
-  final bool obscure;
-  final TextInputType? keyboardType;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      decoration: BoxDecoration(
-        color: CsTokens.paper,
-        border: CsTokens.border(),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CsSlug(label, size: 9),
-          TextField(
-            controller: controller,
-            obscureText: obscure,
-            keyboardType: keyboardType,
-            style: const TextStyle(color: CsTokens.ink, fontSize: 15),
-            cursorColor: CsTokens.ink,
-            decoration: InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              hintText: hint,
-              hintStyle:
-                  const TextStyle(color: CsTokens.mutedInk, fontSize: 15),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CsOrDivider extends StatelessWidget {
-  const _CsOrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: _HDash()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: CsSlug('or', size: 10),
-        ),
-        const Expanded(child: _HDash()),
-      ],
-    );
-  }
-}
-
-class _HDash extends StatelessWidget {
-  const _HDash();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(double.infinity, 2),
-      painter: _HDashPainter(),
-    );
-  }
-}
-
-class _HDashPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = CsTokens.ink
-      ..strokeWidth = 2;
-    const dash = 6.0;
-    const gap = 5.0;
-    var x = 0.0;
-    final y = size.height / 2;
-    while (x < size.width) {
-      final end = (x + dash) > size.width ? size.width : (x + dash);
-      canvas.drawLine(Offset(x, y), Offset(end, y), paint);
-      x += dash + gap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+            child: AutofillGroup(
+                child: Form(
+                    key: _form,
+                    child: ListView(padding: EdgeInsets.zero, children: [
+                      const CinemaWelcome(
+                          title: 'Your front row\nto African stories.',
+                          subtitle:
+                              'Welcome back. Your next great story awaits.'),
+                      Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                CinemaField(
+                                    label: 'Email address',
+                                    controller: _email,
+                                    email: true),
+                                const SizedBox(height: 16),
+                                CinemaField(
+                                    label: 'Password',
+                                    controller: _password,
+                                    password: true),
+                                Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                        onPressed: _forgotPassword,
+                                        child: const Text('Forgot password?'))),
+                                AnimatedBuilder(
+                                    animation: widget.controller,
+                                    builder: (_, __) {
+                                      final loading =
+                                          widget.controller.status ==
+                                              AuthStatus.loading;
+                                      return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            if (widget.controller.status ==
+                                                AuthStatus.error)
+                                              Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          bottom: 16),
+                                                  child: Text(
+                                                      widget.controller
+                                                              .errorMessage ??
+                                                          'Unable to sign in',
+                                                      style: const TextStyle(
+                                                          color: Color(
+                                                              0xFFFF9A8A)))),
+                                            CsButton(
+                                                loading
+                                                    ? 'Signing in…'
+                                                    : 'Sign in',
+                                                enabled: !loading,
+                                                expand: true, onTap: () {
+                                              if (_form.currentState!
+                                                  .validate()) {
+                                                widget.controller.login(
+                                                    _email.text.trim(),
+                                                    _password.text);
+                                              }
+                                            }),
+                                          ]);
+                                    }),
+                                const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 22),
+                                    child: Row(children: [
+                                      Expanded(child: Divider()),
+                                      Padding(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 16),
+                                          child:
+                                              Text('or', style: CsTokens.body)),
+                                      Expanded(child: Divider())
+                                    ])),
+                                _CsSocialButton(
+                                    label: 'Continue with Google',
+                                    icon: const _GoogleMark(),
+                                    onTap: _startGoogleSignin),
+                                if (Platform.isIOS) ...[
+                                  const SizedBox(height: 12),
+                                  _CsSocialButton(
+                                      label: 'Continue with Apple',
+                                      icon: const Icon(Icons.apple,
+                                          color: CsTokens.ink),
+                                      onTap: _startAppleSignin)
+                                ],
+                                const SizedBox(height: 18),
+                                TextButton(
+                                    onPressed: widget.onShowRegister,
+                                    child: const Text(
+                                        'New to Wanzami? Start your story')),
+                                if (widget.onBrowseAsGuest != null)
+                                  OutlinedButton(
+                                      onPressed: widget.onBrowseAsGuest,
+                                      child: const Text(
+                                          'Explore the films first')),
+                              ])),
+                    ])))),
+      );
 }
 
 class _CsSocialButton extends StatelessWidget {
@@ -504,8 +346,10 @@ class _CsSocialButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: CsTokens.touchTarget),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
-            color: CsTokens.paper,
+            color: CsTokens.panel,
+            borderRadius: BorderRadius.circular(12),
             border: CsTokens.border(),
           ),
           child: Row(
@@ -513,15 +357,16 @@ class _CsSocialButton extends StatelessWidget {
             children: [
               icon,
               const SizedBox(width: 10),
-              Text(
-                label.toUpperCase(),
+              Flexible(
+                  child: Text(
+                label,
                 style: const TextStyle(
                   color: CsTokens.ink,
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 0.7,
+                  letterSpacing: 0,
                 ),
-              ),
+              )),
             ],
           ),
         ),
@@ -546,7 +391,7 @@ class _GoogleMark extends StatelessWidget {
 class _GoogleMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final stroke = 3.0;
+    const stroke = 3.0;
     final rect = Offset.zero & size;
     final p = Paint()
       ..style = PaintingStyle.stroke

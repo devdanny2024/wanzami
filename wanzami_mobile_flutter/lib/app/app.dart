@@ -64,10 +64,16 @@ class _WanzamiAppState extends State<WanzamiApp> with WidgetsBindingObserver {
       tokenStore: _tokenStore,
     );
     _authController = AuthController(_authRepository);
-    _apiClient = ApiClient(httpClient: http.Client(), tokenStore: _tokenStore, authRepository: _authRepository);
-    _contentRepository = ContentRepository(apiClient: _apiClient, env: widget.env);
-    _profileRepository = ProfileRepository(apiClient: _apiClient, env: widget.env);
-    _notificationRepository = NotificationRepository(apiClient: _apiClient, env: widget.env);
+    _apiClient = ApiClient(
+        httpClient: http.Client(),
+        tokenStore: _tokenStore,
+        authRepository: _authRepository);
+    _contentRepository =
+        ContentRepository(apiClient: _apiClient, env: widget.env);
+    _profileRepository =
+        ProfileRepository(apiClient: _apiClient, env: widget.env);
+    _notificationRepository =
+        NotificationRepository(apiClient: _apiClient, env: widget.env);
     _pushService = PushService(notificationRepository: _notificationRepository);
     unawaited(_pushService.init());
 
@@ -83,8 +89,15 @@ class _WanzamiAppState extends State<WanzamiApp> with WidgetsBindingObserver {
   }
 
   Future<void> _syncAuthState() async {
+    // Preference saves retain the authenticated onboarding route until resolved.
+    if (_needsOnboarding &&
+        (_authController.status == AuthStatus.loading ||
+            _authController.status == AuthStatus.error)) {
+      return;
+    }
     if (_authController.status != AuthStatus.authenticated) {
-      if (mounted && (_activeProfile != null || _needsOnboarding || _checkingOnboarding)) {
+      if (mounted &&
+          (_activeProfile != null || _needsOnboarding || _checkingOnboarding)) {
         setState(() {
           _activeProfile = null;
           _needsOnboarding = false;
@@ -105,8 +118,12 @@ class _WanzamiAppState extends State<WanzamiApp> with WidgetsBindingObserver {
     setState(() => _checkingOnboarding = true);
     try {
       final me = await _profileRepository.me();
-      final profiles = (me['profiles'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? const [];
-      final first = profiles.isNotEmpty ? profiles.first : const <String, dynamic>{};
+      final profiles = (me['profiles'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .toList() ??
+          const [];
+      final first =
+          profiles.isNotEmpty ? profiles.first : const <String, dynamic>{};
       final prefs = (first['preferences'] is Map<String, dynamic>)
           ? (first['preferences'] as Map<String, dynamic>)
           : const <String, dynamic>{};
@@ -151,14 +168,17 @@ class _WanzamiAppState extends State<WanzamiApp> with WidgetsBindingObserver {
       home: AnimatedBuilder(
         animation: _authController,
         builder: (_, __) {
-          if (_authController.status != AuthStatus.authenticated && _activeProfile != null) {
+          if (_authController.status != AuthStatus.authenticated &&
+              _activeProfile != null) {
             _activeProfile = null;
           }
 
           Widget page;
           if (_showSplash) {
             page = const SplashPage(key: ValueKey('splash'));
-          } else if (_authController.status == AuthStatus.authenticated) {
+          } else if (_authController.status == AuthStatus.authenticated ||
+              (_needsOnboarding &&
+                  _authController.status != AuthStatus.unauthenticated)) {
             if (_checkingOnboarding) {
               page = const SplashPage(key: ValueKey('checking-onboarding'));
             } else if (_needsOnboarding) {

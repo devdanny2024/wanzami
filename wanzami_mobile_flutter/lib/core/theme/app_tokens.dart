@@ -4,24 +4,24 @@ class AppTokens {
   AppTokens._();
 
   // Source of truth: WANZAMI Mobile Streaming App design bundle.
-  static const background = Color(0xFF0B0B0F);
-  static const surface = Color(0xFF14141B);
-  static const elevated = Color(0xFF1C1C25);
+  static const background = Color(0xFF0C0D0F);
+  static const surface = Color(0xFF17191C);
+  static const elevated = Color(0xFF26292E);
 
-  static const primaryText = Color(0xFFFFFFFF);
-  static const secondaryText = Color(0xFFA1A1AA);
-  static const mutedText = Color(0xFF6B7280);
+  static const primaryText = Color(0xFFF4F2ED);
+  static const secondaryText = Color(0xFFACB0B7);
+  static const mutedText = Color(0xFF8D939D);
 
-  static const brandOrange = Color(0xFFFF6A00);
-  static const brandOrangeDark = Color(0xFFE25A00);
-  static const brandOrangeLight = Color(0xFFFF9F4D);
-  static const onBrandOrange = Color(0xFF0B0B0F);
-  static const brandOrangeTint = Color(0x38FF6A00);
-  static const brandGold = Color(0xFFFFB020);
+  static const brandOrange = Color(0xFFFD7E14);
+  static const brandOrangeDark = Color(0xFFE66C0C);
+  static const brandOrangeLight = Color(0xFFFD7E14);
+  static const onBrandOrange = Color(0xFF0C0D0F);
+  static const brandOrangeTint = Color(0x38FD7E14);
+  static const brandGold = Color(0xFFFD7E14);
   // Legacy alias kept for compatibility with older widgets.
   static const brandRed = brandOrange;
 
-  static const border = Color(0xFF1C1C25);
+  static const border = Color(0xFF26292E);
 
   static const titleLg = 32.0;
   static const titleMd = 24.0;
@@ -52,7 +52,7 @@ class AppTokens {
   static const heroScrim = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Colors.transparent, Color(0x990B0B0F), Color(0xF20B0B0F)],
+    colors: [Colors.transparent, Color(0x990C0D0F), Color(0xF20C0D0F)],
     stops: [0.35, 0.72, 1.0],
   );
 
@@ -60,7 +60,7 @@ class AppTokens {
   static const heroSideScrim = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xCC0B0B0F), Colors.transparent],
+    colors: [Color(0xCC0C0D0F), Colors.transparent],
   );
 
   // Lighter scrim for poster/live thumbnails.
@@ -75,7 +75,7 @@ class AppTokens {
   static const brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [brandOrangeLight, brandOrange, brandOrangeDark],
+    colors: [brandOrange, brandOrange],
   );
 
   // Soft elevation for content cards.
@@ -90,8 +90,8 @@ class AppTokens {
   // Orange glow for the active/primary surfaces (CTA, live, active nav).
   static const List<BoxShadow> brandGlow = [
     BoxShadow(
-      color: Color(0x4DFF6A00),
-      blurRadius: 24,
+      color: Colors.transparent,
+      blurRadius: 0,
       offset: Offset(0, 8),
     ),
   ];

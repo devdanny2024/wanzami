@@ -12,7 +12,7 @@ android {
     namespace = "tv.wanzami.app"
     // flutter_web_auth_2's androidx.browser dependency requires SDK 36.
     compileSdk = 36
-    ndkVersion = "27.0.12077973"
+    ndkVersion = "28.2.13676358"
 
     // Release signing (Play Store)
     val keystoreProperties = Properties()
@@ -65,14 +65,9 @@ android {
 
     buildTypes {
         release {
-            // Use the upload keystore when key.properties is present (Play
-            // builds); fall back to debug signing so CI can produce an
-            // installable test APK without the keystore.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // Release artifacts must use the established Wanzami upload key.
+            // Debug variants remain available for local development.
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             signingConfig = signingConfigs.getByName("debug")

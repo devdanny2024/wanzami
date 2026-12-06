@@ -35,8 +35,15 @@ class NetworkImageWithSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (url.startsWith('assets/')) {
+      final image = Image.asset(url, fit: fit);
+      return borderRadius == null
+          ? image
+          : ClipRRect(borderRadius: borderRadius!, child: image);
+    }
     if (url.isEmpty) {
-      return const CsDevelopingSkeleton(animate: false, label: 'No print');
+      return const CsDevelopingSkeleton(
+          animate: false, label: 'Artwork unavailable');
     }
 
     final dpr = MediaQuery.of(context).devicePixelRatio;
@@ -48,8 +55,8 @@ class NetworkImageWithSkeleton extends StatelessWidget {
         if (progress == null) return child;
         return _loader;
       },
-      errorBuilder: (_, __, ___) =>
-          const CsDevelopingSkeleton(animate: false, label: 'No print'),
+      errorBuilder: (_, __, ___) => const CsDevelopingSkeleton(
+          animate: false, label: 'Artwork unavailable'),
     );
 
     if (borderRadius == null) return image;

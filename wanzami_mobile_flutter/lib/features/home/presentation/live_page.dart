@@ -47,8 +47,8 @@ class _LivePageState extends State<LivePage> {
             .where((e) => e.title.toLowerCase().contains('watch'))
             .take(4)
             .toList();
-        final totalWatching = liveNow.fold<int>(
-            0, (sum, e) => sum + (e.viewers ?? 0));
+        final totalWatching =
+            liveNow.fold<int>(0, (sum, e) => sum + (e.viewers ?? 0));
 
         return Stack(
           children: [
@@ -224,22 +224,22 @@ class _LiveHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const _PulseDot(),
-            const SizedBox(width: 12),
-            const Text('Live',
+            _PulseDot(),
+            SizedBox(width: 12),
+            Text('Live',
                 style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5)),
           ],
         ),
-        const SizedBox(height: 6),
-        const Text('Watch premieres, events and exclusive content live',
+        SizedBox(height: 6),
+        Text('Watch premieres, events and exclusive content live',
             style: TextStyle(color: AppTokens.secondaryText)),
       ],
     );
@@ -446,8 +446,8 @@ class _LiveTile extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -544,9 +544,7 @@ class _WatchPartyTile extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      height: 1.15)),
+                      fontSize: 12, fontWeight: FontWeight.w700, height: 1.15)),
             ),
           ],
         ),

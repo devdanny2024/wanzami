@@ -5,7 +5,8 @@ import '../../../core/widgets/wanzami_kit.dart';
 import 'auth_controller.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key, required this.controller, required this.onDone});
+  const OnboardingPage(
+      {super.key, required this.controller, required this.onDone});
 
   final AuthController controller;
   final VoidCallback onDone;
@@ -17,9 +18,27 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final Set<String> _genres = <String>{};
   final List<String> _allGenres = const [
-    'Action', 'Comedy', 'Drama', 'Horror', 'Romance', 'Sci-Fi', 'Thriller', 'Documentary', 'Animation', 'Fantasy',
+    'Action',
+    'Comedy',
+    'Drama',
+    'Horror',
+    'Romance',
+    'Sci-Fi',
+    'Thriller',
+    'Documentary',
+    'Animation',
+    'Fantasy',
   ];
-  final List<String> _sources = const ['social', 'friend', 'search', 'ad', 'youtube', 'podcast', 'article', 'other'];
+  final List<String> _sources = const [
+    'social',
+    'friend',
+    'search',
+    'ad',
+    'youtube',
+    'podcast',
+    'article',
+    'other'
+  ];
   final _other = TextEditingController();
   String _source = '';
 
@@ -31,11 +50,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Future<void> _save() async {
     if (_genres.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select at least one genre')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Select at least one genre')));
       return;
     }
     if (_source.isEmpty || (_source == 'other' && _other.text.trim().isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tell us how you heard about Wanzami')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tell us how you heard about Wanzami')));
       return;
     }
 
@@ -47,107 +68,104 @@ class _OnboardingPageState extends State<OnboardingPage> {
     if (!mounted) return;
     if (widget.controller.status == AuthStatus.error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.controller.errorMessage ?? 'Failed to save preferences')),
+        SnackBar(
+            content: Text(widget.controller.errorMessage ??
+                'Failed to save preferences')),
       );
       return;
     }
     widget.onDone();
   }
 
+  int _step = 0;
   @override
   Widget build(BuildContext context) {
     final loading = widget.controller.status == AuthStatus.loading;
     return Scaffold(
-      backgroundColor: AppTokens.background,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: const Text('Personalize Wanzami'),
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x1AFF6A00), AppTokens.background, AppTokens.background],
-          ),
-        ),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppTokens.spacingLg, AppTokens.spacingXs, AppTokens.spacingLg, AppTokens.spacingLg),
-          children: [
-            const _SectionTitle('Choose your favorite genres'),
-            const SizedBox(height: AppTokens.spacingSm),
-            Wrap(
-              spacing: AppTokens.spacingXs,
-              runSpacing: AppTokens.spacingXs,
-              children: _allGenres.map((g) {
-                final selected = _genres.contains(g);
-                return _SelectChip(
-                  label: g,
-                  selected: selected,
-                  onTap: () => setState(
-                      () => selected ? _genres.remove(g) : _genres.add(g)),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: AppTokens.spacingLg),
-            const _SectionTitle('How did you hear about us?'),
-            const SizedBox(height: AppTokens.spacingSm),
-            ..._sources.map((s) => _SourceTile(
-                  label: s[0].toUpperCase() + s.substring(1),
-                  selected: _source == s,
-                  onTap: () => setState(() => _source = s),
-                )),
-            if (_source == 'other') ...[
-              const SizedBox(height: AppTokens.spacingSm),
-              TextField(
-                controller: _other,
-                decoration: const InputDecoration(
-                    hintText: 'Tell us where you heard about Wanzami'),
-              ),
+        appBar: AppBar(title: const Text('Make it your cinema')),
+        body: SafeArea(
+            child: Column(children: [
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: LinearProgressIndicator(
+                  value: (_step + 1) / 2,
+                  color: AppTokens.brandOrange,
+                  backgroundColor: AppTokens.border,
+                  minHeight: 3)),
+          Expanded(
+              child: ListView(padding: const EdgeInsets.all(24), children: [
+            Text(_step == 0 ? 'What moves you?' : 'How did you find us?',
+                style: const TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                    color: AppTokens.primaryText,
+                    letterSpacing: -1)),
+            const SizedBox(height: 12),
+            Text(
+                _step == 0
+                    ? 'Choose the stories you love. We’ll take it from here.'
+                    : 'One last thing before the opening scene.',
+                style: const TextStyle(
+                    fontSize: 15, height: 1.5, color: AppTokens.secondaryText)),
+            const SizedBox(height: 30),
+            if (_step == 0)
+              Wrap(
+                  spacing: 10,
+                  runSpacing: 12,
+                  children: _allGenres
+                      .map((g) => _SelectChip(
+                          label: g,
+                          selected: _genres.contains(g),
+                          onTap: () => setState(() => _genres.contains(g)
+                              ? _genres.remove(g)
+                              : _genres.add(g))))
+                      .toList())
+            else ...[
+              ..._sources.map((source) => _SourceTile(
+                  label: source[0].toUpperCase() + source.substring(1),
+                  selected: _source == source,
+                  onTap: () => setState(() => _source = source))),
+              if (_source == 'other')
+                TextField(
+                    controller: _other,
+                    decoration: const InputDecoration(
+                        labelText: 'Where did you hear about Wanzami?')),
             ],
-            const SizedBox(height: AppTokens.spacingLg),
-            _GradientButton(
-              onPressed: loading ? null : _save,
-              child: Text(loading ? 'Saving...' : 'Finish'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 20,
-          decoration: BoxDecoration(
-            gradient: AppTokens.brandGradient,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppTokens.primaryText,
-            ),
-          ),
-        ),
-      ],
-    );
+          ])),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                        onPressed: loading
+                            ? null
+                            : () {
+                                if (_step == 0) {
+                                  if (_genres.isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                            content: Text(
+                                                'Choose at least one genre to continue.')));
+                                    return;
+                                  }
+                                  setState(() => _step = 1);
+                                } else {
+                                  _save();
+                                }
+                              },
+                        child: Text(loading
+                            ? 'Saving your preferences…'
+                            : _step == 0
+                                ? 'Continue'
+                                : 'Find my next story')),
+                    if (_step > 0)
+                      TextButton(
+                          onPressed:
+                              loading ? null : () => setState(() => _step = 0),
+                          child: const Text('Back')),
+                  ])),
+        ])));
   }
 }
 
@@ -169,7 +187,7 @@ class _SelectChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
           color: selected ? null : AppTokens.surface,
           gradient: selected ? AppTokens.brandGradient : null,
@@ -243,38 +261,6 @@ class _SourceTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Primary CTA with the brand orange sweep + glow.
-class _GradientButton extends StatelessWidget {
-  const _GradientButton({required this.onPressed, required this.child});
-
-  final VoidCallback? onPressed;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: enabled ? AppTokens.brandGradient : null,
-        color: enabled ? null : AppTokens.elevated,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        boxShadow: enabled ? AppTokens.brandGlow : null,
-      ),
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: AppTokens.onBrandOrange,
-          disabledBackgroundColor: Colors.transparent,
-          disabledForegroundColor: AppTokens.onBrandOrange,
-          shadowColor: Colors.transparent,
-        ),
-        child: child,
       ),
     );
   }

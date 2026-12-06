@@ -6,10 +6,37 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData dark() {
-    final base = ThemeData.dark(useMaterial3: true);
+    final base = ThemeData(
+        brightness: Brightness.dark, useMaterial3: true, fontFamily: 'Inter');
 
     return base.copyWith(
       scaffoldBackgroundColor: AppTokens.background,
+      appBarTheme: const AppBarTheme(
+          backgroundColor: AppTokens.background,
+          foregroundColor: AppTokens.primaryText,
+          elevation: 0,
+          scrolledUnderElevation: 0),
+      dialogTheme: DialogThemeData(
+          backgroundColor: AppTokens.surface,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+      bottomSheetTheme:
+          const BottomSheetThemeData(backgroundColor: AppTokens.surface),
+      dividerColor: AppTokens.border,
+      iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: AppTokens.primaryText)),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              foregroundColor: AppTokens.primaryText,
+              side: const BorderSide(color: AppTokens.border))),
+      textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: AppTokens.brandOrange)),
       colorScheme: base.colorScheme.copyWith(
         brightness: Brightness.dark,
         primary: AppTokens.brandOrange,
@@ -61,7 +88,8 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppTokens.brandOrange,
           foregroundColor: AppTokens.onBrandOrange,
-          minimumSize: const Size(double.infinity, 56),
+          minimumSize: const Size(48, 56),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),

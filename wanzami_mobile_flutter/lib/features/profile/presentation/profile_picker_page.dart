@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/callsheet_tokens.dart';
 import '../../../core/widgets/callsheet_kit.dart';
+import '../../../core/widgets/cinema_identity.dart';
 import '../data/profile_repository.dart';
 
 /// Profile picker — "casting call": pick who's watching from the cast board.
@@ -52,8 +53,8 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: CsTokens.paper,
-        shape: Border.fromBorderSide(CsTokens.side(CsTokens.borderWidthHeavy)),
-        title: Text('NEW CAST MEMBER', style: CsTokens.display(size: 22)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Create a profile', style: CsTokens.display(size: 22)),
         content: TextField(
           controller: c,
           style: const TextStyle(color: CsTokens.ink),
@@ -62,11 +63,11 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
             hintText: 'Profile name',
             hintStyle: const TextStyle(color: CsTokens.mutedInk),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.zero,
+              borderRadius: BorderRadius.circular(12),
               borderSide: CsTokens.side(2),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.zero,
+              borderRadius: BorderRadius.circular(12),
               borderSide: CsTokens.side(2.5),
             ),
           ),
@@ -101,8 +102,8 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CsPageHeader(
-              title: 'Crew Show',
-              chip: 'Take 01',
+              title: 'Wanzami',
+              chip: 'Profiles',
               trailing: Semantics(
                 button: true,
                 label: 'Sign out',
@@ -130,9 +131,9 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CsSlug('Scene 00 · Character profile'),
+                  const CsSlug('Your cinema, your way'),
                   const SizedBox(height: 4),
-                  Text("WHO'S\nWATCHING?", style: CsTokens.display(size: 44)),
+                  Text("Who’s watching?", style: CsTokens.display(size: 44)),
                 ],
               ),
             ),
@@ -165,6 +166,7 @@ class _ProfilePickerPageState extends State<ProfilePickerPage> {
                             return _CastCard(
                               name: name,
                               initial: initial,
+                              avatarUrl: p['avatarUrl']?.toString(),
                               kid: p['kidMode'] == true,
                               onTap: () => widget.onPicked(p),
                             );
@@ -182,12 +184,14 @@ class _CastCard extends StatelessWidget {
   const _CastCard({
     required this.name,
     required this.initial,
+    this.avatarUrl,
     required this.kid,
     required this.onTap,
   });
 
   final String name;
   final String initial;
+  final String? avatarUrl;
   final bool kid;
   final VoidCallback onTap;
 
@@ -205,23 +209,11 @@ class _CastCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                color: CsTokens.ink,
-                alignment: Alignment.center,
-                child: kid
-                    ? const Icon(Icons.child_care_rounded,
-                        color: CsTokens.brand, size: 36)
-                    : Text(
-                        initial,
-                        style:
-                            CsTokens.display(size: 40, color: CsTokens.brand),
-                      ),
-              ),
+              CinemaAvatar(
+                  name: name, avatarUrl: avatarUrl, size: 92, kid: kid),
               const SizedBox(height: 10),
               Text(
-                name.toUpperCase(),
+                name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: CsTokens.mono(
@@ -229,7 +221,7 @@ class _CastCard extends StatelessWidget {
               ),
               if (kid) ...[
                 const SizedBox(height: 4),
-                CsSlug('Kids', size: 9),
+                const CsSlug('Kids', size: 9),
               ],
             ],
           ),
@@ -255,11 +247,11 @@ class _AddCastCard extends StatelessWidget {
           foregroundPainter: _DashedRectPainter(),
           child: Container(
             color: CsTokens.paper,
-            child: Column(
+            child: const Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.add, size: 34, color: CsTokens.mutedInk),
-                const SizedBox(height: 8),
+                Icon(Icons.add, size: 34, color: CsTokens.mutedInk),
+                SizedBox(height: 8),
                 CsSlug('Add cast member', size: 10),
               ],
             ),

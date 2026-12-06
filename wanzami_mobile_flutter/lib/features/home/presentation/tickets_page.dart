@@ -33,7 +33,8 @@ class _TicketsPageState extends State<TicketsPage> {
   }
 
   Future<void> _refresh() async {
-    final next = widget.repository.fetchMyPpvTickets(profileId: widget.profileId);
+    final next =
+        widget.repository.fetchMyPpvTickets(profileId: widget.profileId);
     setState(() => _future = next);
     await next;
   }
@@ -47,8 +48,7 @@ class _TicketsPageState extends State<TicketsPage> {
         child: FutureBuilder<List<PpvTicket>>(
           future: _future,
           builder: (context, snapshot) {
-            final loading =
-                snapshot.connectionState == ConnectionState.waiting;
+            final loading = snapshot.connectionState == ConnectionState.waiting;
             final failed = snapshot.hasError;
             final tickets = snapshot.data ?? const <PpvTicket>[];
 
@@ -71,15 +71,15 @@ class _TicketsPageState extends State<TicketsPage> {
                             children: [
                               if (failed)
                                 const _TicketsEmpty(
-                                  slug: 'Box office unreachable',
+                                  slug: 'Unable to load your library',
                                   body:
                                       'We could not load your tickets. Pull down to try again.',
                                 )
                               else if (tickets.isEmpty)
                                 const _TicketsEmpty(
-                                  slug: 'No stubs yet',
+                                  slug: 'Your library starts here',
                                   body:
-                                      'When you buy a film, your ticket lives here — stamped, dated, and ready to watch for 30 days.',
+                                      'Films you have access to appear here, ready for your next movie night.',
                                 )
                               else ...[
                                 for (final ticket in tickets) ...[
@@ -100,9 +100,9 @@ class _TicketsPageState extends State<TicketsPage> {
                                     style: BorderStyle.solid,
                                   ),
                                 ),
-                                child: Center(
+                                child: const Center(
                                   child: CsSlug(
-                                    'Downloads · coming to this counter soon',
+                                    'Your purchased films, in one place',
                                     size: 10,
                                   ),
                                 ),
@@ -122,121 +122,44 @@ class _TicketsPageState extends State<TicketsPage> {
 
 class _TicketStub extends StatelessWidget {
   const _TicketStub({required this.ticket, required this.onTap});
-
   final PpvTicket ticket;
   final VoidCallback onTap;
-
-  String get _expiryLabel {
-    final days = ticket.daysLeft;
-    if (days == null) return 'Access active';
-    if (days <= 0) return 'Expires today';
-    if (days == 1) return 'Expires tomorrow';
-    return 'Expires in $days days';
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
+  Widget build(BuildContext context) => Semantics(
       button: true,
-      label: '${ticket.item.title}. $_expiryLabel.',
+      label: ticket.item.title,
       child: GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: CsTokens.panel,
-                border: CsTokens.border(CsTokens.borderWidthHeavy),
-                boxShadow: CsTokens.hardShadow(4),
-              ),
-              child: IntrinsicHeight(
-                child: Row(
+          onTap: onTap,
+          child: CsBox(
+              color: CsTokens.panel,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: 64,
-                      child: NetworkImageWithSkeleton(
-                          url: ticket.item.thumbnailUrl, decodeWidth: 128),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              ticket.item.title.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: CsTokens.display(size: 20),
-                            ),
-                            const SizedBox(height: 3),
-                            CsSlug(_expiryLabel, size: 10),
-                          ],
-                        ),
-                      ),
-                    ),
-                    CustomPaint(
-                      size: const Size(2, double.infinity),
-                      painter: _StubDashPainter(),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10),
-                      child: CsStamp('Admitted'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Positioned(left: -9, top: 0, bottom: 0, child: _StubNotch()),
-            const Positioned(right: -9, top: 0, bottom: 0, child: _StubNotch()),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StubNotch extends StatelessWidget {
-  const _StubNotch();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          color: CsTokens.paper,
-          shape: BoxShape.circle,
-          border: Border.all(color: CsTokens.ink, width: 3),
-        ),
-      ),
-    );
-  }
-}
-
-class _StubDashPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = CsTokens.ink
-      ..strokeWidth = 2;
-    const dash = 5.0;
-    const gap = 4.0;
-    var y = 0.0;
-    final x = size.width / 2;
-    while (y < size.height) {
-      final end = (y + dash) > size.height ? size.height : (y + dash);
-      canvas.drawLine(Offset(x, y), Offset(x, end), paint);
-      y += dash + gap;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+                    AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: NetworkImageWithSkeleton(
+                            url: ticket.item.bannerUrl, decodeWidth: 720)),
+                    Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Row(children: [
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(ticket.item.title,
+                                    style: CsTokens.display(size: 22)),
+                                const SizedBox(height: 8),
+                                Text(
+                                    ticket.daysLeft == null
+                                        ? 'Ready to watch'
+                                        : '${ticket.daysLeft} days of access remaining',
+                                    style: CsTokens.mono(size: 12)),
+                              ])),
+                          const SizedBox(width: 16),
+                          const Icon(Icons.play_circle_fill_rounded,
+                              color: CsTokens.brand, size: 38)
+                        ])),
+                  ]))));
 }
 
 class _TicketsEmpty extends StatelessWidget {
