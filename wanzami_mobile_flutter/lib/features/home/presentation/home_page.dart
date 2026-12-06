@@ -194,7 +194,8 @@ class _CsHomeBody extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (featured != null)
         SizedBox(
-            height: 470,
+            height:
+                (MediaQuery.sizeOf(context).height - 192).clamp(400.0, 470.0),
             child: Stack(fit: StackFit.expand, children: [
               NetworkImageWithSkeleton(url: featured.bannerUrl),
               const DecoratedBox(

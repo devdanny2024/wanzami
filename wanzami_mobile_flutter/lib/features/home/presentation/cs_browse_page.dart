@@ -135,33 +135,49 @@ class _CsBrowsePageState extends State<CsBrowsePage> {
                                             textAlign: TextAlign.center,
                                             style: CsTokens.body),
                                       ])
-                                : GridView.builder(
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    padding: const EdgeInsets.fromLTRB(
-                                        20, 10, 20, 30),
-                                    itemCount: items.length,
-                                    gridDelegate:
-                                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                                            maxCrossAxisExtent: 300,
-                                            childAspectRatio: 1,
-                                            crossAxisSpacing: 12,
-                                            mainAxisSpacing: 20),
-                                    itemBuilder: (_, i) {
-                                      final item = items[i];
-                                      return Semantics(
-                                          button: true,
-                                          label: item.title,
-                                          child: GestureDetector(
-                                              onTap: () => widget.onOpen(item),
-                                              child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    AspectRatio(
-                                                        aspectRatio: 16 / 9,
-                                                        child:
-                                                            NetworkImageWithSkeleton(
+                                : LayoutBuilder(
+                                    builder: (context, constraints) {
+                                    final columns =
+                                        ((constraints.maxWidth - 40) / 300)
+                                            .ceil()
+                                            .clamp(1, 4);
+                                    final cardWidth = (constraints.maxWidth -
+                                            40 -
+                                            (columns - 1) * 12) /
+                                        columns;
+                                    final captionHeight = 64 *
+                                        MediaQuery.textScalerOf(context)
+                                            .scale(1);
+                                    return GridView.builder(
+                                        physics:
+                                            const AlwaysScrollableScrollPhysics(),
+                                        padding: const EdgeInsets.fromLTRB(
+                                            20, 10, 20, 30),
+                                        itemCount: items.length,
+                                        gridDelegate:
+                                            SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: columns,
+                                                mainAxisExtent:
+                                                    cardWidth * 9 / 16 +
+                                                        captionHeight,
+                                                crossAxisSpacing: 12,
+                                                mainAxisSpacing: 20),
+                                        itemBuilder: (_, i) {
+                                          final item = items[i];
+                                          return Semantics(
+                                              button: true,
+                                              label: item.title,
+                                              child: GestureDetector(
+                                                  onTap: () =>
+                                                      widget.onOpen(item),
+                                                  child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        AspectRatio(
+                                                            aspectRatio: 16 / 9,
+                                                            child: NetworkImageWithSkeleton(
                                                                 url: item
                                                                     .bannerUrl,
                                                                 borderRadius:
@@ -170,26 +186,34 @@ class _CsBrowsePageState extends State<CsBrowsePage> {
                                                                             10),
                                                                 decodeWidth:
                                                                     360)),
-                                                    const SizedBox(height: 10),
-                                                    Text(item.title,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: CsTokens.bodyBold
-                                                            .copyWith(
-                                                                fontSize: 13)),
-                                                    const SizedBox(height: 4),
-                                                    Text(
-                                                        item.genres
-                                                            .take(2)
-                                                            .join(' · '),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: CsTokens.mono(
-                                                            size: 10)),
-                                                  ])));
-                                    }))),
+                                                        const SizedBox(
+                                                            height: 10),
+                                                        Text(item.title,
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: CsTokens
+                                                                .bodyBold
+                                                                .copyWith(
+                                                                    fontSize:
+                                                                        13)),
+                                                        const SizedBox(
+                                                            height: 4),
+                                                        Text(
+                                                            item.genres
+                                                                .take(2)
+                                                                .join(' · '),
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style:
+                                                                CsTokens.mono(
+                                                                    size: 10)),
+                                                      ])));
+                                        });
+                                  }))),
                   ]);
                 })),
       ]));
