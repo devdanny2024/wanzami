@@ -430,6 +430,7 @@ class _CsTopBarDelegate extends SliverPersistentHeaderDelegate {
   Widget build(
           BuildContext context, double shrinkOffset, bool overlapsContent) =>
       Container(
+          height: maxExtent,
           color: CsTokens.paper,
           padding: const EdgeInsets.fromLTRB(20, 30, 100, 6),
           child: Row(children: [

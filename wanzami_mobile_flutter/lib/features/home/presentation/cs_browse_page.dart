@@ -144,7 +144,7 @@ class _CsBrowsePageState extends State<CsBrowsePage> {
                                     gridDelegate:
                                         const SliverGridDelegateWithMaxCrossAxisExtent(
                                             maxCrossAxisExtent: 300,
-                                            childAspectRatio: 1.18,
+                                            childAspectRatio: 1,
                                             crossAxisSpacing: 12,
                                             mainAxisSpacing: 20),
                                     itemBuilder: (_, i) {

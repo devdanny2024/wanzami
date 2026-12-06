@@ -209,8 +209,13 @@ class _CastCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CinemaAvatar(
-                  name: name, avatarUrl: avatarUrl, size: 92, kid: kid),
+              Flexible(
+                  child: FittedBox(
+                      child: CinemaAvatar(
+                          name: name,
+                          avatarUrl: avatarUrl,
+                          size: 92,
+                          kid: kid))),
               const SizedBox(height: 10),
               Text(
                 name,

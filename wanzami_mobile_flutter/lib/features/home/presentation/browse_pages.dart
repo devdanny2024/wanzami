@@ -552,13 +552,11 @@ class _SearchResultTile extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 64,
-              height: 88,
-              child: item.thumbnailUrl.isNotEmpty
+              width: 110,
+              height: 74,
+              child: item.bannerUrl.isNotEmpty
                   ? NetworkImageWithSkeleton(
-                      url: item.thumbnailUrl,
-                      fit: BoxFit.cover,
-                      decodeWidth: 128)
+                      url: item.bannerUrl, fit: BoxFit.cover, decodeWidth: 220)
                   : const ColoredBox(color: CsTokens.cinemaPanel),
             ),
             const SizedBox(width: 12),

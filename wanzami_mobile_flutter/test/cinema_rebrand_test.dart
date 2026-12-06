@@ -14,6 +14,9 @@ import 'package:wanzami_mobile_flutter/features/auth/presentation/auth_controlle
 import 'package:wanzami_mobile_flutter/features/auth/presentation/login_page.dart';
 import 'package:wanzami_mobile_flutter/features/auth/presentation/register_page.dart';
 import 'package:wanzami_mobile_flutter/features/content/data/content_models.dart';
+import 'package:wanzami_mobile_flutter/features/content/data/content_repository.dart';
+import 'package:wanzami_mobile_flutter/features/home/presentation/home_page.dart';
+import 'package:wanzami_mobile_flutter/features/home/presentation/cs_browse_page.dart';
 import 'package:wanzami_mobile_flutter/features/profile/data/profile_repository.dart';
 
 void main() {
@@ -131,4 +134,98 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     password.dispose();
   });
+  testWidgets('home opens the real title identity from its cinematic hero',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _CatalogueFixture();
+    MediaItem? opened;
+    await tester.pumpWidget(host(Scaffold(
+        body: HomePage(
+            repository: repository,
+            profileId: '',
+            onOpen: (item) => opened = item))));
+    await tester.pumpAndSettle();
+    await tester
+        .ensureVisible(find.widgetWithText(FilledButton, 'Explore this story'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Explore this story'));
+    expect(opened?.id, '167');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('discovery switches between movies and series and filters genre',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(host(Scaffold(
+        body: CsBrowsePage(
+            repository: _CatalogueFixture(), profileId: '', onOpen: (_) {}))));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruin'), findsOneWidget);
+    await tester.tap(find.text('Series'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruin'), findsNothing);
+    expect(find.text('A series'), findsOneWidget);
+    await tester.tap(find.text('Movies'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(-280, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Drama'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruin'), findsOneWidget);
+    expect(find.text('A comedy'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+class _CatalogueFixture extends ContentRepository {
+  _CatalogueFixture()
+      : super(
+            env: AppEnv.fromDefines(),
+            apiClient: ApiClient(
+                httpClient: MockClient((_) async => http.Response('{}', 200)),
+                tokenStore: TokenStore(const FlutterSecureStorage()),
+                authRepository: AuthRepository(
+                    client: MockClient((_) async => http.Response('{}', 200)),
+                    env: AppEnv.fromDefines(),
+                    tokenStore: TokenStore(const FlutterSecureStorage()))));
+  @override
+  Future<List<MediaItem>> fetchTitles({String? profileId}) async => [
+        MediaItem(
+            id: '167',
+            title: 'Ruin',
+            description: 'A Nigerian story.',
+            type: 'MOVIE',
+            thumbnailUrl: '',
+            bannerUrl: 'assets/images/ruin-hero.webp',
+            genres: ['Drama']),
+        MediaItem(
+            id: 'test-series',
+            title: 'A series',
+            description: '',
+            type: 'SERIES',
+            thumbnailUrl: '',
+            bannerUrl: 'assets/images/ruin-hero.webp',
+            genres: ['Drama']),
+        MediaItem(
+            id: 'test-comedy',
+            title: 'A comedy',
+            description: '',
+            type: 'MOVIE',
+            thumbnailUrl: '',
+            bannerUrl: 'assets/images/ruin-hero.webp',
+            genres: ['Comedy']),
+      ];
+  @override
+  Future<List<LiveEvent>> fetchLiveEvents({String? profileId}) async => [];
+  @override
+  Future<List<ContinueWatchingItem>> fetchContinueWatching(
+          {String? profileId}) async =>
+      [];
 }
