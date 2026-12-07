@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  CreatorRequestError,
+  getCreatorTokens,
   deleteSubmissionDocument,
   fetchSubmission,
   submitDraft,
@@ -652,15 +654,18 @@ export default function SubmissionWizardPage() {
   const [notFound, setNotFound] = useState(false);
 
   const load = useCallback(async () => {
+    const tokens = getCreatorTokens();
+    if (!tokens.accessToken && !tokens.refreshToken) { router.replace("/creators/login"); return; }
     try {
       const s = await fetchSubmission(id);
       setSubmission(s);
-    } catch {
+    } catch (error) {
+      if (error instanceof CreatorRequestError && error.status === 401) { router.replace("/creators/login"); return; }
       setNotFound(true);
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, router]);
 
   useEffect(() => {
     void load();

@@ -338,7 +338,7 @@ export async function fetchSubmissions(): Promise<CreatorSubmission[]> {
 
 export async function fetchSubmission(id: string): Promise<CreatorSubmission> {
   const res = await authedRequest(`/creators/submissions/${id}`);
-  if (!res.ok) throw new Error(res.data?.message || "Could not load submission");
+  if (!res.ok) throw new CreatorRequestError(res.data?.message || "Could not load submission", res.status);
   return res.data;
 }
 
