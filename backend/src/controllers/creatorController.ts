@@ -11,10 +11,13 @@ import {
   signCreatorRefreshToken,
   verifyCreatorRefreshToken,
 } from "../auth/creatorJwt.js";
+import { creatorPartSize } from "../upload/partSize.js";
 import { hashPassword } from "../utils/password.js";
 import { isPasswordStrong } from "../utils/passwordStrength.js";
 import {
   createMultipartUpload,
+  listMultipartParts,
+  abortMultipartUpload,
   presignPartUrlsForNumbers,
   completeMultipartUpload,
   putObjectBuffer,
@@ -624,6 +627,7 @@ export const deleteDraftSubmission = async (req: CreatorAuthenticatedRequest, re
 
 const startUploadSchema = z.object({
   contentType: z.string().trim().min(1).max(100).optional(),
+  size: z.number().int().positive().optional(),
 });
 
 const startAssetUpload = (prefix: "creator-submissions" | "creator-trailers", keyField: "fileKey" | "trailerKey", uploadIdField: "uploadId" | "trailerUploadId") =>
@@ -644,13 +648,18 @@ const startAssetUpload = (prefix: "creator-submissions" | "creator-trailers", ke
     if (keyField === "trailerKey" && parsed.data.contentType !== "video/mp4") return res.status(400).json({ message: "Use an MP4 trailer with H.264 video and AAC audio" });
 
     try {
+      // Replacing a half-finished upload: release its stored parts.
+      const staleKey = submission[keyField];
+      const staleUpload = submission[uploadIdField];
+      if (staleKey && staleUpload) await abortMultipartUpload(staleKey, staleUpload).catch(() => undefined);
       const key = `${prefix}/${creatorId}/${Date.now()}-${crypto.randomUUID()}`;
       const uploadId = await createMultipartUpload(key, parsed.data.contentType || "video/mp4");
       await prisma.creatorSubmission.update({
         where: { id, status: "DRAFT" },
         data: { [keyField]: key, [uploadIdField]: uploadId, [keyField === "fileKey" ? "masterUploadedAt" : "trailerUploadedAt"]: null },
       });
-      return res.status(201).json({ key, uploadId });
+      const partSize = parsed.data.size ? creatorPartSize(parsed.data.size) : 8 * 1024 * 1024;
+      return res.status(201).json({ key, uploadId, partSize });
     } catch (err: any) {
       console.error("startAssetUpload error:", err);
       return res.status(500).json({ message: "Failed to start upload", error: err?.message });
@@ -659,6 +668,49 @@ const startAssetUpload = (prefix: "creator-submissions" | "creator-trailers", ke
 
 export const startMasterUpload = startAssetUpload("creator-submissions", "fileKey", "uploadId");
 export const startTrailerUpload = startAssetUpload("creator-trailers", "trailerKey", "trailerUploadId");
+
+const resumeSchema = z.object({ size: z.number().int().positive(), trusted: z.boolean().optional() });
+
+// Lets a creator carry on after a dropped connection or a closed tab: reports
+// which parts the storage already holds for the upload in progress.
+const resumeAssetUpload = (keyField: "fileKey" | "trailerKey", uploadIdField: "uploadId" | "trailerUploadId") =>
+  async (req: CreatorAuthenticatedRequest, res: Response) => {
+    const creatorId = req.creator?.creatorId;
+    if (!creatorId) return res.status(401).json({ message: "Unauthorized" });
+    const id = req.params.id ? BigInt(req.params.id) : null;
+    if (!id) return res.status(400).json({ message: "Missing submission id" });
+    const parsed = resumeSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ errors: parsed.error.flatten() });
+    const submission = await requireOwnedDraft(creatorId, id);
+    if (!submission) return res.status(404).json({ message: "Submission not found" });
+    if (submission.status !== "DRAFT") return res.status(409).json({ message: "This submission is no longer editable" });
+    const key = submission[keyField];
+    const uploadId = submission[uploadIdField];
+    if (!key || !uploadId) return res.status(410).json({ message: "No upload in progress" });
+    // Uploads rebuilt server-side from earlier stored bytes carry the exact file
+    // size in their key (-sz<bytes>) and only resume for a file of that size.
+    // Any other upload resumes only when the browser recognised the same file.
+    const pinned = /-sz(\d+)-/.exec(key);
+    if (pinned ? Number(pinned[1]) !== parsed.data.size : !parsed.data.trusted) {
+      return res.status(410).json({ message: "No matching upload in progress" });
+    }
+    const partSize = creatorPartSize(parsed.data.size);
+    const partCount = Math.max(1, Math.ceil(parsed.data.size / partSize));
+    try {
+      const parts = await listMultipartParts(key, uploadId);
+      // Every stored part but the last must match this file's part size, otherwise it is a different file.
+      const consistent = parts.every((p) => p.partNumber <= partCount && (p.partNumber === partCount ? true : p.size === partSize));
+      if (!consistent) return res.status(409).json({ message: "Stored upload does not match this file" });
+      return res.json({ key, uploadId, partSize, partCount, uploadedParts: parts.map((p) => ({ partNumber: p.partNumber, size: p.size })) });
+    } catch (err: any) {
+      if (err?.name === "NoSuchUpload") return res.status(410).json({ message: "Upload expired" });
+      console.error("resumeAssetUpload error:", err);
+      return res.status(500).json({ message: "Could not check the upload", error: err?.message });
+    }
+  };
+
+export const resumeMasterUpload = resumeAssetUpload("fileKey", "uploadId");
+export const resumeTrailerUpload = resumeAssetUpload("trailerKey", "trailerUploadId");
 
 const partUrlsSchema = z.object({
   partNumbers: z.array(z.number().int().positive()).min(1).max(2000),
@@ -696,7 +748,11 @@ export const getMasterPartUrls = getAssetPartUrls("fileKey", "uploadId");
 export const getTrailerPartUrls = getAssetPartUrls("trailerKey", "trailerUploadId");
 
 const completeUploadSchema = z.object({
-  parts: z.array(z.object({ partNumber: z.number().int().positive(), eTag: z.string().min(1) })).min(1),
+  // Optional: when omitted the stored parts are read back from the bucket, so a
+  // huge film never needs a huge request body.
+  parts: z.array(z.object({ partNumber: z.number().int().positive(), eTag: z.string().min(1) })).min(1).optional(),
+  // The file's real size. When given, finishing is refused unless storage holds every byte.
+  size: z.number().int().positive().optional(),
 });
 
 const completeAssetUpload = (keyField: "fileKey" | "trailerKey", uploadIdField: "uploadId" | "trailerUploadId") =>
@@ -719,11 +775,18 @@ const completeAssetUpload = (keyField: "fileKey" | "trailerKey", uploadIdField: 
     }
 
     try {
-      await completeMultipartUpload(
-        key,
-        uploadId,
-        parsed.data.parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.eTag }))
-      );
+      const stored = (await listMultipartParts(key, uploadId)).filter((p) => p.etag).sort((a, b) => a.partNumber - b.partNumber);
+      if (parsed.data.size) {
+        const storedBytes = stored.reduce((sum, p) => sum + p.size, 0);
+        if (storedBytes !== parsed.data.size) {
+          return res.status(409).json({ code: "INCOMPLETE", message: `Only ${Math.round((storedBytes / parsed.data.size) * 100)}% of the file reached storage. Retry to send the rest.`, storedBytes });
+        }
+      }
+      const parts = parsed.data.parts
+        ? parsed.data.parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.eTag }))
+        : stored.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag! }));
+      if (!parts.length) return res.status(409).json({ message: "No uploaded parts found. Start the upload again." });
+      await completeMultipartUpload(key, uploadId, parts);
       const object = await headObject(key);
       if (!object.ContentLength) throw new Error("Uploaded file is empty");
       const changed = await prisma.creatorSubmission.updateMany({ where: { id, status: "DRAFT", [keyField]: key, [uploadIdField]: uploadId }, data: { [keyField === "fileKey" ? "masterUploadedAt" : "trailerUploadedAt"]: new Date(), [uploadIdField]: null } });

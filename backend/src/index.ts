@@ -66,7 +66,7 @@ app.use(
     optionsSuccessStatus: 204,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: "2mb" })); // large multipart "complete" bodies from older clients
 app.use(cookieParser());
 
 app.use("/api", authRoutes);

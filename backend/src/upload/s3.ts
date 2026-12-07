@@ -7,6 +7,7 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   UploadPartCommand,
+  UploadPartCopyCommand,
   ListPartsCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -161,6 +162,34 @@ export const abortMultipartUpload = async (key: string, uploadId: string) => {
     UploadId: uploadId,
   });
   return client.send(cmd);
+};
+
+/**
+ * Server-side copy of a byte range of an existing object into a part of an
+ * in-progress multipart upload. No data passes through the API.
+ */
+export const copyPartFromObject = async (
+  key: string,
+  uploadId: string,
+  partNumber: number,
+  sourceKey: string,
+  firstByte: number,
+  lastByte: number
+) => {
+  if (!config.s3.bucket) {
+    throw new Error("S3 bucket not configured");
+  }
+  const res = await s3Client().send(
+    new UploadPartCopyCommand({
+      Bucket: config.s3.bucket,
+      Key: key,
+      UploadId: uploadId,
+      PartNumber: partNumber,
+      CopySource: `${config.s3.bucket}/${sourceKey}`,
+      CopySourceRange: `bytes=${firstByte}-${lastByte}`,
+    })
+  );
+  return res.CopyPartResult?.ETag;
 };
 
 export const partSizeBytes = PART_SIZE;

@@ -403,49 +403,206 @@ export async function fetchSubmissionAnalytics(id: string): Promise<DailyAnalyti
 
 const PART_SIZE = 8 * 1024 * 1024; // 8MB, comfortably above R2's 5MB multipart minimum.
 
-async function uploadViaMultipart(
-  submissionId: string,
-  file: File,
-  kind: "master" | "trailer",
-  onProgress?: (pct: number) => void
-) {
-  if (!file.size) throw new Error("Choose a non-empty file");
-  if (file.size > PART_SIZE * 10000) throw new Error("This file is too large for this uploader. Choose Wanzami team assistance.");
-  const start = await authedRequest(`/creators/submissions/${submissionId}/${kind}/start`, {
-    method: "POST",
-    body: JSON.stringify({ contentType: file.type || "video/mp4" }),
-  });
-  if (!start.ok) throw new Error(start.data?.message || "Could not start upload");
+export type UploadProgress = { pct: number; loaded: number; total: number };
+export type UploadPhase = "uploading" | "waiting" | "resumed";
+export type UploadOptions = {
+  onProgress?: (p: UploadProgress) => void;
+  onPhase?: (phase: UploadPhase) => void;
+  signal?: AbortSignal;
+};
 
-  const partCount = Math.max(1, Math.ceil(file.size / PART_SIZE));
-  const uploadedParts: { partNumber: number; eTag: string }[] = [];
-  for (let offset = 0; offset < partCount; offset += 100) {
-    const partNumbers = Array.from({ length: Math.min(100, partCount - offset) }, (_, i) => offset + i + 1);
-    const signed = await authedRequest(`/creators/submissions/${submissionId}/${kind}/parts`, { method: "POST", body: JSON.stringify({ partNumbers }) });
-    if (!signed.ok) throw new Error(signed.data?.message || "Could not prepare upload");
-    for (const { partNumber, url } of signed.data.parts) {
-      const byteOffset = (partNumber - 1) * PART_SIZE;
-      const putRes = await fetch(url, { method: "PUT", body: file.slice(byteOffset, byteOffset + PART_SIZE) });
-      if (!putRes.ok) throw new Error(`Upload stopped at part ${partNumber}. Check your connection before trying again.`);
-      const eTag = putRes.headers.get("ETag") || "";
-      if (!eTag) throw new Error("Storage did not confirm this upload part. Choose team assistance or contact support before retrying.");
-      uploadedParts.push({ partNumber, eTag: eTag.replace(/"/g, "") });
-      onProgress?.(Math.round((uploadedParts.length / partCount) * 100));
+const CONCURRENCY = 3;
+const PART_ATTEMPTS = 6;
+const API_ATTEMPTS = 5;
+const SESSION_KEY = "wanzami:creator-uploads";
+
+const abortError = () => new DOMException("Upload cancelled", "AbortError");
+const fileSignature = (f: File) => `${f.name}::${f.size}::${f.lastModified}`;
+const sessionId = (submissionId: string, kind: string) => `${submissionId}:${kind}`;
+
+// Remembers which file a half-finished upload belongs to, so picking the same
+// file again (after a dropped connection, closed tab or reload) carries on.
+function readSessions(): Record<string, string> {
+  try { return JSON.parse(window.localStorage.getItem(SESSION_KEY) || "{}"); } catch { return {}; }
+}
+function writeSession(id: string, sig: string | null) {
+  try {
+    const all = readSessions();
+    if (sig) all[id] = sig; else delete all[id];
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(all));
+  } catch { /* storage unavailable: uploads still work, just without resume across reloads */ }
+}
+export function hasUnfinishedUpload(submissionId: string, kind: "master" | "trailer") {
+  if (typeof window === "undefined") return false;
+  return Boolean(readSessions()[sessionId(submissionId, kind)]);
+}
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError());
+    const t = setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve(); }, ms);
+    const onAbort = () => { clearTimeout(t); reject(abortError()); };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+
+// Holds a retry until the browser is back online (or the creator cancels).
+function whenOnline(signal?: AbortSignal): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const done = () => { window.removeEventListener("online", onOnline); signal?.removeEventListener("abort", onAbort); };
+    const onOnline = () => { done(); resolve(); };
+    const onAbort = () => { done(); reject(abortError()); };
+    window.addEventListener("online", onOnline);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+const backoff = (attempt: number) => Math.min(30000, 1000 * 2 ** (attempt - 1));
+
+// API call that rides out network blips and gateway errors.
+async function resilientApi(path: string, body: unknown, opts: UploadOptions, tolerate: number[] = []) {
+  let lastMessage = "";
+  for (let attempt = 1; attempt <= API_ATTEMPTS; attempt++) {
+    if (opts.signal?.aborted) throw abortError();
+    try {
+      const res = await authedRequest(path, { method: "POST", body: JSON.stringify(body) });
+      if (res.ok || tolerate.includes(res.status) || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) return res;
+      lastMessage = res.data?.message || "";
+    } catch { lastMessage = ""; }
+    if (attempt === API_ATTEMPTS) break;
+    opts.onPhase?.("waiting");
+    await whenOnline(opts.signal);
+    await sleep(backoff(attempt), opts.signal);
+    opts.onPhase?.("uploading");
+  }
+  throw new Error(lastMessage || "Could not reach Wanzami. Check your connection, then retry. Your progress is saved.");
+}
+
+// PUT one part straight to R2 with XHR for byte-level progress (fetch cannot report upload progress).
+function putPart(url: string, body: Blob, signal: AbortSignal | undefined, onBytes: (loaded: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError());
+    const xhr = new XMLHttpRequest();
+    const onAbort = () => xhr.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const finish = () => signal?.removeEventListener("abort", onAbort);
+    xhr.open("PUT", url);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onBytes(e.loaded); };
+    xhr.onload = () => {
+      finish();
+      if (xhr.status < 200 || xhr.status >= 300) return reject(new Error("PART_FAILED"));
+      const eTag = xhr.getResponseHeader("ETag") || "";
+      if (!eTag) return reject(new Error("NO_ETAG"));
+      resolve(eTag.replace(/"/g, ""));
+    };
+    xhr.onerror = () => { finish(); reject(new Error("PART_FAILED")); };
+    xhr.ontimeout = xhr.onerror;
+    xhr.onabort = () => { finish(); reject(abortError()); };
+    xhr.send(body);
+  });
+}
+
+async function uploadViaMultipart(submissionId: string, file: File, kind: "master" | "trailer", opts: UploadOptions = {}) {
+  const { onProgress, onPhase, signal } = opts;
+  if (!file.size) throw new Error("Choose a non-empty file");
+  const base = `/creators/submissions/${submissionId}/${kind}`;
+  const sid = sessionId(submissionId, kind);
+  const sig = fileSignature(file);
+
+  // 1. Resume the upload already in storage if this is the same file; otherwise start fresh.
+  let partSize = 0;
+  const done = new Map<number, number>(); // partNumber -> bytes already stored
+  {
+    // Always ask: the server resumes a pinned recovery upload by exact file size,
+    // and any other upload only when this browser recognises the same file.
+    const r = await resilientApi(`${base}/resume`, { size: file.size, trusted: readSessions()[sid] === sig }, opts);
+    if (r.ok) {
+      partSize = r.data.partSize;
+      for (const p of r.data.uploadedParts as { partNumber: number; size: number }[]) done.set(p.partNumber, p.size);
+      if (done.size) onPhase?.("resumed");
+      writeSession(sid, sig);
     }
   }
-  const complete = await authedRequest(`/creators/submissions/${submissionId}/${kind}/complete`, {
-    method: "POST",
-    body: JSON.stringify({ parts: uploadedParts.map((p) => ({ partNumber: p.partNumber, eTag: `"${p.eTag}"` })) }),
-  });
+  if (!partSize) {
+    const start = await resilientApi(`${base}/start`, { contentType: file.type || "video/mp4", size: file.size }, opts);
+    if (!start.ok) throw new Error(start.data?.message || "Could not start upload");
+    partSize = start.data.partSize || 8 * 1024 * 1024;
+    writeSession(sid, sig);
+  }
+  const partCount = Math.max(1, Math.ceil(file.size / partSize));
+  if (partCount > 9500) throw new Error("This file is too large for this uploader. Choose Wanzami team assistance.");
+
+  // 2. Upload what is missing, a few parts at a time, each part retried on its own.
+  let storedBytes = 0;
+  done.forEach((b) => { storedBytes += b; });
+  const inflight = new Map<number, number>();
+  const report = () => {
+    let loaded = storedBytes;
+    inflight.forEach((v) => { loaded += v; });
+    loaded = Math.min(file.size, loaded);
+    onProgress?.({ pct: Math.min(99, Math.floor((loaded / file.size) * 100)), loaded, total: file.size });
+  };
+  report();
+
+  const pending: number[] = [];
+  for (let n = 1; n <= partCount; n++) if (!done.has(n)) pending.push(n);
+  const urls = new Map<number, string>();
+  const sign = async (nums: number[]) => {
+    const res = await resilientApi(`${base}/parts`, { partNumbers: nums }, opts);
+    if (!res.ok) throw new Error(res.data?.message || "Could not prepare upload");
+    for (const { partNumber, url } of res.data.parts as { partNumber: number; url: string }[]) urls.set(partNumber, url);
+  };
+
+  let next = 0;
+  let failure: Error | null = null;
+  const worker = async () => {
+    while (!failure) {
+      if (signal?.aborted) throw abortError();
+      const idx = next++;
+      if (idx >= pending.length) return;
+      const n = pending[idx];
+      const byteStart = (n - 1) * partSize;
+      const chunk = file.slice(byteStart, Math.min(byteStart + partSize, file.size));
+      for (let attempt = 1; ; attempt++) {
+        try {
+          if (!urls.has(n)) await sign(pending.slice(idx, idx + 25).filter((x) => !urls.has(x)));
+          await putPart(urls.get(n)!, chunk, signal, (l) => { inflight.set(n, l); report(); });
+          inflight.delete(n);
+          storedBytes += chunk.size;
+          done.set(n, chunk.size);
+          report();
+          onPhase?.("uploading");
+          break;
+        } catch (e: any) {
+          inflight.delete(n);
+          urls.delete(n); // the link may have expired; fetch a fresh one next time
+          report();
+          if (e?.name === "AbortError") throw e;
+          if (e?.message === "NO_ETAG") throw new Error("Storage did not confirm this upload part. Retry, or choose team assistance if it keeps happening.");
+          if (attempt >= PART_ATTEMPTS && (typeof navigator === "undefined" || navigator.onLine)) throw new Error(`Upload stopped at part ${n} of ${partCount}. Your progress is saved, retry to continue.`);
+          onPhase?.("waiting");
+          await whenOnline(signal);
+          await sleep(backoff(Math.min(attempt, 5)), signal);
+        }
+      }
+    }
+  };
+  const results = await Promise.allSettled(Array.from({ length: Math.min(CONCURRENCY, pending.length) }, worker));
+  const bad = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+  if (bad) { failure = bad.reason; throw bad.reason; }
+
+  // 3. Finish. No part list is sent: the server reads it back from storage.
+  const complete = await resilientApi(`${base}/complete`, { size: file.size }, opts);
   if (!complete.ok) throw new Error(complete.data?.message || "Could not finalize upload");
+  writeSession(sid, null);
+  onProgress?.({ pct: 100, loaded: file.size, total: file.size });
 }
 
-export async function uploadMasterFile(submissionId: string, file: File, onProgress?: (pct: number) => void) {
-  return uploadViaMultipart(submissionId, file, "master", onProgress);
+export async function uploadMasterFile(submissionId: string, file: File, opts?: UploadOptions) {
+  return uploadViaMultipart(submissionId, file, "master", opts);
 }
 
-export async function uploadTrailerFile(submissionId: string, file: File, onProgress?: (pct: number) => void) {
-  return uploadViaMultipart(submissionId, file, "trailer", onProgress);
+export async function uploadTrailerFile(submissionId: string, file: File, opts?: UploadOptions) {
+  return uploadViaMultipart(submissionId, file, "trailer", opts);
 }
 
 export async function uploadSubmissionStill(id: string, file: File): Promise<string> {

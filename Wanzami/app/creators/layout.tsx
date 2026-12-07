@@ -1,4 +1,5 @@
 import "./creator-cinema.css";
+import { UploadDock } from "./_components/UploadDock";
 import type { Metadata } from "next";
 
 // app/creators/page.tsx is a client component, so it cannot export metadata
@@ -33,5 +34,10 @@ export default function CreatorsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="creator-cinema">{children}</div>;
+  return (
+    <div className="creator-cinema">
+      {children}
+      <UploadDock />
+    </div>
+  );
 }

@@ -18,6 +18,8 @@ import {
   updateDraftSubmission,
   deleteDraftSubmission,
   startMasterUpload,
+  resumeMasterUpload,
+  resumeTrailerUpload,
   getMasterPartUrls,
   completeMasterUpload,
   startTrailerUpload,
@@ -88,6 +90,8 @@ router.post("/creators/submissions/:id/submit", requireCreatorAuth, submitSubmis
 router.get("/creators/submissions/:id/analytics", requireCreatorAuth, getSubmissionAnalytics);
 
 router.post("/creators/submissions/:id/master/start", requireCreatorAuth, startMasterUpload);
+router.post("/creators/submissions/:id/master/resume", requireCreatorAuth, resumeMasterUpload);
+router.post("/creators/submissions/:id/trailer/resume", requireCreatorAuth, resumeTrailerUpload);
 router.post("/creators/submissions/:id/master/parts", requireCreatorAuth, getMasterPartUrls);
 router.post("/creators/submissions/:id/master/complete", requireCreatorAuth, completeMasterUpload);
 router.post("/creators/submissions/:id/trailer/start", requireCreatorAuth, startTrailerUpload);

@@ -19,13 +19,13 @@ import {
   fetchSubmission,
   submitDraft,
   updateDraft,
-  uploadMasterFile,
   uploadSubmissionDocument,
   uploadSubmissionPoster,
   uploadSubmissionStill,
-  uploadTrailerFile,
   type CreatorSubmission,
 } from "@/lib/creatorClient";
+import { hasUnfinishedUpload } from "@/lib/creatorClient";
+import { startDockUpload, onDockUploadDone, useDockUploads } from "@/lib/uploadDock";
 import { DeliveryChoices, UploadHelpForm } from "../../_components/DeliveryOptions";
 import { GENRES as GENRE_OPTIONS, LANGUAGES, INDIGENOUS_LANGUAGES } from "@/lib/discover";
 import { Badge, Card, Field, INK, Logo, MUTED, PANEL, PAPER, RUST, Skeleton, Slug, StepIndicator, inputStyle } from "../../_components/kit";
@@ -262,9 +262,17 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
   const [posterUploading, setPosterUploading] = useState(false);
   const [stillUploading, setStillUploading] = useState(false);
   const [changing, setChanging] = useState(false);
-  const [masterProgress, setMasterProgress] = useState<number | null>(null);
-  const [trailerProgress, setTrailerProgress] = useState<number | null>(null);
+  const dock = useDockUploads();
+  const live = (kind: "master" | "trailer") => dock.find((i) => i.submissionId === submission.id && i.kind === kind && i.status === "uploading");
+  const masterProgress = live("master") ? live("master")!.pct : null;
+  const trailerProgress = live("trailer") ? live("trailer")!.pct : null;
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => onDockUploadDone((item) => {
+    if (item.submissionId !== submission.id) return;
+    void onRefresh();
+    toast.success(item.kind === "master" ? "Film file uploaded" : "Trailer uploaded");
+  }), [submission.id, onRefresh]);
 
   const uploadPoster = async (file: File) => {
     setPosterUploading(true);
@@ -281,33 +289,15 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
     }
   };
 
-  const uploadMaster = async (file: File) => {
-    setMasterProgress(0);
+  const uploadMaster = (file: File) => {
     setError(null);
-    try {
-      await uploadMasterFile(submission.id, file, setMasterProgress);
-      await onRefresh();
-      toast.success("Film file uploaded");
-    } catch (err: any) {
-      setError(err?.message ?? "Upload failed. If this keeps happening, the media storage may not be configured for uploads yet, contact support.");
-    } finally {
-      setMasterProgress(null);
-    }
+    startDockUpload({ submissionId: submission.id, kind: "master", title: "Film master file", file });
   };
 
-  const uploadTrailer = async (file: File) => {
-    setTrailerProgress(0);
+  const uploadTrailer = (file: File) => {
     setError(null);
-    try {
-      if (file.type !== "video/mp4") throw new Error("Choose an MP4 trailer with H.264 video and AAC audio.");
-      await uploadTrailerFile(submission.id, file, setTrailerProgress);
-      await onRefresh();
-      toast.success("Trailer uploaded");
-    } catch (err: any) {
-      setError(err?.message ?? "Upload failed");
-    } finally {
-      setTrailerProgress(null);
-    }
+    if (file.type !== "video/mp4") return setError("Choose an MP4 trailer with H.264 video and AAC audio.");
+    startDockUpload({ submissionId: submission.id, kind: "trailer", title: "MP4 trailer", file });
   };
 
   const uploadStill = async (file: File) => {
@@ -319,13 +309,13 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
       await uploadSubmissionStill(submission.id, file); await onRefresh();
     } catch(e:any) { setError(e.message || "Still upload failed"); } finally { setStillUploading(false); }
   };
-  const anyUpload = posterUploading || stillUploading || masterProgress !== null || trailerProgress !== null;
+  const anyUpload = posterUploading || stillUploading || masterProgress !== null || trailerProgress !== null; // dock uploads survive navigation
   const chooseDelivery = async(method:'DIRECT'|'ASSISTED') => {setChanging(true);setError(null);try{await updateDraft(submission.id,{deliveryMethod:method});await onRefresh();}catch(e:any){setError(e.message);}finally{setChanging(false);}};
   if (submission.deliveryMethod === 'ASSISTED') return <div className="space-y-5"><DeliveryChoices value="ASSISTED" onChoose={v=>void chooseDelivery(v)} disabled={changing}/><UploadHelpForm submission={submission} onRefresh={onRefresh}/>{error&&<p role="alert" className="delivery-error">{error}</p>}<button className="delivery-primary" onClick={onContinue}>Continue to Film KYC</button></div>;
   return (
     <div className="space-y-5">
       <DeliveryChoices value="DIRECT" onChoose={v=>void chooseDelivery(v)} disabled={changing || anyUpload}/>
-      <div className="delivery-checklist"><h2>Make the film ready for viewers.</h2><p>Upload the master once, an MP4 trailer (H.264 / AAC), a portrait poster and a landscape still from the movie. The still appears on the movie page and discovery cards. Images: JPEG, PNG or WebP, up to 20 MB. Aim for 1920 × 1080 for the still.</p><p>Keep this tab open while uploading. For a large file or an unstable connection, choose team help before starting.</p></div>
+      <div className="delivery-checklist"><h2>Make the film ready for viewers.</h2><p>Upload the master once, an MP4 trailer (H.264 / AAC), a portrait poster and a landscape still from the movie. The still appears on the movie page and discovery cards. Images: JPEG, PNG or WebP, up to 20 MB. Aim for 1920 × 1080 for the still.</p><p>Keep this tab open while uploading. Progress shows in the upload dock, so you can keep browsing the Creator Hub. For a large file or an unstable connection, choose team help before starting.</p></div>
       <section><h2>Landscape movie still *</h2>{submission.thumbnailUrl&&<img src={submission.thumbnailUrl} alt="Submitted landscape movie still" className="delivery-still"/>}<label className="inline-flex items-center gap-2 px-4 py-3 border rounded cursor-pointer">{stillUploading?'Uploading still…':submission.thumbnailUrl?'Replace movie still':'Choose movie still'}<input aria-label="Landscape movie still" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={anyUpload} onChange={e=>{const f=e.target.files?.[0];if(f)void uploadStill(f);e.target.value='';}}/></label></section>
       <div className="border-[2px] p-4" style={{ borderColor: "var(--cr-line)", backgroundColor: PAPER }}>
         <div className="flex items-center justify-between">
@@ -361,6 +351,9 @@ function AssetsStep({ submission, onRefresh, onContinue }: { submission: Creator
         </div>
       </div>
 
+      {!submission.hasMasterFile && masterProgress === null && hasUnfinishedUpload(submission.id, "master") && (
+        <p className="delivery-hint" role="status">You have an unfinished film upload. Choose the same file again and it will continue from where it stopped.</p>
+      )}
       <AssetUploadRow
         label="Film master file"
         disabled={anyUpload}
