@@ -196,7 +196,7 @@ function SubmissionCard({ s, onDeleted, onPublished }: { s: CreatorSubmission; o
                   </p>
                 </>
               ) : (
-                <p className="font-mono text-[10px]" style={{ color: MUTED }}>Not live yet</p>
+                <p className="font-mono text-[10px]" style={{ color: MUTED }}>{s.publicationStatus === "LIVE" ? "No purchases yet" : "Not live yet"}</p>
               )}
             </div>
           )}
