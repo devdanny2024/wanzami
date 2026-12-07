@@ -15,6 +15,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/callsheet_tokens.dart';
 import '../../../core/widgets/callsheet_kit.dart';
+import '../../../core/widgets/cinema_playback_error.dart';
 import '../../../core/theme/network_image_with_skeleton.dart';
 import '../../../core/theme/section_image_reveal.dart';
 import '../../../core/widgets/wanzami_kit.dart';
@@ -1767,7 +1768,15 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _onVideoTick() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (_controller?.value.hasError ?? false) {
+        _loading = false;
+        _error = 'Playback interrupted';
+        _showControls = true;
+        _hideControlsTimer?.cancel();
+      }
+    });
     unawaited(_updateWakeLock());
   }
 
@@ -1861,7 +1870,10 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   void _restartAutoHideTimer() {
     _hideControlsTimer?.cancel();
     final c = _controller;
-    if (c == null || !c.value.isInitialized || !c.value.isPlaying) {
+    if (_error != null ||
+        c == null ||
+        !c.value.isInitialized ||
+        !c.value.isPlaying) {
       unawaited(_updateWakeLock());
       return;
     }
@@ -2210,7 +2222,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final c = _controller;
-    final initialized = c != null && c.value.isInitialized;
+    final initialized = c != null && c.value.isInitialized && !c.value.hasError;
     final title = widget.episode?.title ?? widget.item.title;
     final position = initialized ? c.value.position : Duration.zero;
     final duration = initialized ? c.value.duration : Duration.zero;
@@ -2242,8 +2254,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : _error != null
-                        ? Center(
-                            child: Text(_error!, textAlign: TextAlign.center))
+                        ? CinemaPlaybackError(onRetry: () {
+                            unawaited(_sources.isEmpty
+                                ? _prepare()
+                                : _openSource(_sourceIndex));
+                          })
                         : (initialized)
                             ? FittedBox(
                                 fit: BoxFit.cover,
@@ -2257,7 +2272,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               ),
               if (_showControls || !initialized)
                 Positioned.fill(
-                  child: Container(color: Colors.black26),
+                  child: IgnorePointer(child: Container(color: Colors.black26)),
                 ),
               if (initialized && isBuffering)
                 const Center(

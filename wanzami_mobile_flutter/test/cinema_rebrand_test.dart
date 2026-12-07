@@ -8,6 +8,7 @@ import 'package:wanzami_mobile_flutter/core/env/app_env.dart';
 import 'package:wanzami_mobile_flutter/core/network/api_client.dart';
 import 'package:wanzami_mobile_flutter/core/theme/app_theme.dart';
 import 'package:wanzami_mobile_flutter/core/widgets/cinema_auth.dart';
+import 'package:wanzami_mobile_flutter/core/widgets/cinema_playback_error.dart';
 import 'package:wanzami_mobile_flutter/features/auth/data/auth_repository.dart';
 import 'package:wanzami_mobile_flutter/features/auth/data/token_store.dart';
 import 'package:wanzami_mobile_flutter/features/auth/presentation/auth_controller.dart';
@@ -179,6 +180,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ruin'), findsOneWidget);
     expect(find.text('A comedy'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('playback recovery fits landscape and allows retry',
+      (tester) async {
+    tester.view.physicalSize = const Size(640, 280);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var retried = false;
+    await tester.pumpWidget(host(
+        Scaffold(
+            body: Stack(children: [
+          Positioned.fill(
+              child: CinemaPlaybackError(onRetry: () => retried = true)),
+          Positioned.fill(
+              child: IgnorePointer(child: Container(color: Colors.black26))),
+        ])),
+        textScale: 1.3));
+    await tester.ensureVisible(find.text('Retry playback'));
+    await tester.tap(find.text('Retry playback'));
+    expect(retried, isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

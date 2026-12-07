@@ -37,6 +37,7 @@ flutter:
   assets:
     - assets/images/
     - assets/audio/
+    - assets/fonts/Inter-LICENSE.txt
   fonts:
     - family: Inter
       fonts:
