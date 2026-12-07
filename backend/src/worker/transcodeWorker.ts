@@ -10,6 +10,8 @@ import { mkdtemp, rm, readdir, stat, writeFile } from "fs/promises";
 import path from "path";
 import os from "os";
 
+import { prepareCreatorRelease } from "../services/creatorPublication.js";
+
 const require = createRequire(import.meta.url);
 let ffmpegStaticPath: string | null = null;
 try {
@@ -237,7 +239,10 @@ const worker = new Worker<TranscodeJob>(
       // playlist so the client player can use adaptive streaming.
       await writeAndUploadMasterPlaylist(tmpDir, data.uploadJobId, data.renditions, titleId, episodeId);
 
-      await safeUpdateUploadJob(uploadJobId, { status: UploadStatus.COMPLETED });
+      await prisma.$transaction(async tx => {
+        await tx.uploadJob.updateMany({ where: { id: uploadJobId }, data: { status: UploadStatus.COMPLETED } });
+        if (titleId) await prepareCreatorRelease(tx, titleId);
+      });
     } catch (err: any) {
       await safeUpdateUploadJob(uploadJobId, {
         status: UploadStatus.FAILED,

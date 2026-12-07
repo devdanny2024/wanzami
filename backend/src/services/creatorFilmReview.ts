@@ -35,7 +35,10 @@ export async function approveCreatorFilm(tx: Prisma.TransactionClient, id: bigin
     thumbnailUrl: s.thumbnailUrl,
     trailerUrl: s.trailerKey && s.trailerUploadedAt ? `s3://${config.s3.bucket}/${s.trailerKey}` : null,
     archived: true, pendingReview: true,
-    // Pricing is configured separately by the content team before publication.
+    // Preserve the submitted price when the review team approves the film.
+    isPpv: (s.suggestedPpvPriceNaira ?? 0) > 0,
+    ppvPriceNaira: (s.suggestedPpvPriceNaira ?? 0) > 0 ? s.suggestedPpvPriceNaira : null,
+    ppvCurrency: "NGN",
   } });
   await tx.assetVersion.createMany({ data: creatorRenditions.map(rendition => ({ titleId: title.id, rendition, status: "PROCESSING" as const })) });
   const job = await tx.uploadJob.create({ data: {

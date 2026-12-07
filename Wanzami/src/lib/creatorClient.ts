@@ -73,6 +73,14 @@ export type CreatorSubmission = {
   filmKycReviewedAt: string | null;
   categoryReviewedAt: string | null;
   publicationStatus: string | null;
+  canPublish: boolean;
+  publishBlockedReason: string | null;
+  releaseReadyAt: string | null;
+  firstPublishedAt: string | null;
+  isPpv: boolean;
+  ppvPriceNaira: number | null;
+  ppvCurrency: string;
+  viewerUrl: string | null;
   hasMasterFile: boolean;
   hasTrailer: boolean;
   posterUrl: string | null;
@@ -614,4 +622,10 @@ export async function requestUploadHelp(id: string, input: { contactMethod: stri
   const res = await authedRequest(`/creators/submissions/${id}/assistance`, { method: "POST", body: JSON.stringify(input) });
   if (!res.ok) throw new Error(res.data?.message || "Could not request upload help");
   return res.data;
+}
+
+export async function publishCreatorSubmission(id: string) {
+  const response = await authedRequest(`/creators/submissions/${encodeURIComponent(id)}/publish`, { method: "POST", body: JSON.stringify({ confirm: true }) });
+  if (!response.ok) throw new CreatorRequestError(response.data?.message || "Could not publish your film", response.status);
+  return response.data as { ok: boolean; publicationStatus: "LIVE"; linkedTitleId: string; viewerUrl: string; isPpv: boolean; ppvPriceNaira: number | null; ppvCurrency: string };
 }

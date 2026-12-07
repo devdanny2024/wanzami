@@ -938,6 +938,9 @@ model CreatorSubmission {
   filmKycReviewerId BigInt?
   categoryReviewedAt DateTime?
 
+  releaseReadyAt DateTime?
+  firstPublishedAt DateTime?
+
   status     CreatorSubmissionStatus @default(DRAFT)
   reviewNote String?
   // Set by admin on approval once the film has been ingested into the real
@@ -1132,6 +1135,11 @@ model MailSuiteSend {
   error       String?
   createdAt   DateTime @default(now())
   sentAt      DateTime?
+  attempts    Int      @default(0)
+  nextAttemptAt DateTime?
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@index([status, nextAttemptAt])
 }
 
 // Discover: an Admin-set image for one language / genre / collection door.

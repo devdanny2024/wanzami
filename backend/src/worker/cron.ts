@@ -1,5 +1,7 @@
 import "./emailWorker.js";
 import cron from "node-cron";
+import { dispatchCreatorReleaseEmails } from "../services/creatorReleaseMail.js";
+cron.schedule("* * * * *", () => { void dispatchCreatorReleaseEmails().catch(() => console.error("[creator-release] Email dispatch failed")); });
 import { computePopularitySnapshots } from "../jobs/popularity.js";
 import { computeProfilePreferences } from "../jobs/preferences.js";
 import { computeRecentViews } from "../jobs/recentViews.js";

@@ -1102,7 +1102,9 @@ export const updateTitle = async (req: Request, res: Response) => {
     const title = await prisma.$transaction(async tx => {
       const current = await tx.title.findUnique({ where: { id } });
       if (current && !(data.archived ?? current.archived) && !(data.pendingReview ?? current.pendingReview)) await assertCreatorFilmPublishable(tx, id, data, !current.archived && !current.pendingReview);
-      return tx.title.update({ where: { id }, data });
+      const updated = await tx.title.update({ where: { id }, data });
+      if (!updated.archived && !updated.pendingReview) await tx.creatorSubmission.updateMany({ where: { linkedTitleId: id, firstPublishedAt: null }, data: { firstPublishedAt: new Date() } });
+      return updated;
     });
     void auditLog({
       action: "TITLE_UPDATE",
@@ -1127,7 +1129,9 @@ export const publishTitle = async (req: Request, res: Response) => {
   try {
     title = await prisma.$transaction(async tx => {
       await assertCreatorFilmPublishable(tx, id);
-      return tx.title.update({ where: { id }, data: { archived: false, pendingReview: false } });
+      const updated = await tx.title.update({ where: { id }, data: { archived: false, pendingReview: false } });
+      await tx.creatorSubmission.updateMany({ where: { linkedTitleId: id, firstPublishedAt: null }, data: { firstPublishedAt: new Date() } });
+      return updated;
     });
   } catch (err) {
     if (err instanceof FilmReviewError) return res.status(err.status).json({ message: err.message });

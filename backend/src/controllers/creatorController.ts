@@ -34,7 +34,9 @@ import type { CreatorNotificationType } from "@prisma/client";
 import { approvalSchema, approveCreatorFilm, FilmReviewError, RIGHTS_DOCUMENT_KINDS, creatorRenditions } from "../services/creatorFilmReview.js";
 import { encryptCreatorDocument, decryptCreatorDocument } from "../services/creatorDocuments.js";
 import { enqueueTranscodeJob } from "../queues/transcodeQueue.js";
-import type { CreatorSubmission, CreatorDocument, Title, UploadJob } from "@prisma/client";
+import type { CreatorSubmission, CreatorDocument, Title, UploadJob, AssetVersion } from "@prisma/client";
+
+import { creatorReleaseView } from "../services/creatorPublication.js";
 
 const REFRESH_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -420,7 +422,7 @@ export const uploadCreatorAvatar = async (req: CreatorAuthenticatedRequest, res:
 
 const formatSubmission = (s: CreatorSubmission & {
   documents?: CreatorDocument[];
-  linkedTitle?: (Title & { uploadJobs?: UploadJob[] }) | null;
+  linkedTitle?: (Title & { uploadJobs?: UploadJob[]; assetVersions?: AssetVersion[] }) | null;
 }) => ({
   id: s.id.toString(),
   title: s.title,
@@ -439,7 +441,7 @@ const formatSubmission = (s: CreatorSubmission & {
   collections: s.collections,
   filmKycReviewedAt: s.filmKycReviewedAt,
   categoryReviewedAt: s.categoryReviewedAt,
-  publicationStatus: s.linkedTitle && !s.linkedTitle.archived && !s.linkedTitle.pendingReview ? "LIVE" : s.linkedTitle?.uploadJobs?.[0]?.status ?? (s.linkedTitleId ? "PENDING" : null),
+  ...creatorReleaseView(s),
   posterUrl: s.posterUrl,
   thumbnailUrl: s.thumbnailUrl,
   requirementsVersion: s.requirementsVersion,
@@ -466,7 +468,7 @@ export const listCreatorSubmissions = async (req: CreatorAuthenticatedRequest, r
 
   const submissions = await prisma.creatorSubmission.findMany({
     where: { creatorId },
-    include: { linkedTitle: { include: { uploadJobs: { orderBy: { createdAt: "desc" }, take: 1 } } } },
+    include: { linkedTitle: { include: { assetVersions: true, uploadJobs: { orderBy: { createdAt: "desc" }, take: 1 } } } },
     orderBy: { createdAt: "desc" },
   });
 
@@ -500,7 +502,7 @@ export const listCreatorSubmissions = async (req: CreatorAuthenticatedRequest, r
 };
 
 const requireOwnedDraft = async (creatorId: bigint, id: bigint) => {
-  const submission = await prisma.creatorSubmission.findUnique({ where: { id }, include: { documents: true, linkedTitle: { include: { uploadJobs: { orderBy: { createdAt: "desc" }, take: 1 } } } } });
+  const submission = await prisma.creatorSubmission.findUnique({ where: { id }, include: { documents: true, linkedTitle: { include: { assetVersions: true, uploadJobs: { orderBy: { createdAt: "desc" }, take: 1 } } } } });
   if (!submission || submission.creatorId !== creatorId) return null;
   return submission;
 };
@@ -1170,7 +1172,7 @@ export const listSubmissionsForReview = async (req: AuthenticatedRequest, res: R
       include: {
         creator: { select: { id: true, name: true, email: true, bio: true, reelUrl: true } },
         documents: true,
-        linkedTitle: { include: { uploadJobs: { orderBy: { createdAt: "desc" }, take: 1 } } },
+        linkedTitle: { include: { assetVersions: true, uploadJobs: { orderBy: { createdAt: "desc" }, take: 1 } } },
       },
       take: 200,
     });

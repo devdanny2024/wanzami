@@ -49,6 +49,8 @@ import {
   createCreatorPayoutAdmin,
 } from "../controllers/creatorController.js";
 
+import { publishCreatorSubmission } from "../controllers/creatorReleaseController.js";
+
 const router = Router();
 
 const canManageCreators = requirePermission(Permission.CREATORS_MANAGE);
@@ -88,6 +90,8 @@ router.patch("/creators/submissions/:id", requireCreatorAuth, updateDraftSubmiss
 router.delete("/creators/submissions/:id", requireCreatorAuth, deleteDraftSubmission);
 router.post("/creators/submissions/:id/submit", requireCreatorAuth, submitSubmissionForReview);
 router.get("/creators/submissions/:id/analytics", requireCreatorAuth, getSubmissionAnalytics);
+
+router.post("/creators/submissions/:id/publish", requireCreatorAuth, publishCreatorSubmission);
 
 router.post("/creators/submissions/:id/master/start", requireCreatorAuth, startMasterUpload);
 router.post("/creators/submissions/:id/master/resume", requireCreatorAuth, resumeMasterUpload);

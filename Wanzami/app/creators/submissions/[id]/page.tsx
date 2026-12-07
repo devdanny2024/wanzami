@@ -26,6 +26,7 @@ import {
 } from "@/lib/creatorClient";
 import { hasUnfinishedUpload } from "@/lib/creatorClient";
 import { startDockUpload, onDockUploadDone, useDockUploads } from "@/lib/uploadDock";
+import { CreatorReleasePanel } from "../../_components/CreatorReleasePanel";
 import { DeliveryChoices, UploadHelpForm } from "../../_components/DeliveryOptions";
 import { GENRES as GENRE_OPTIONS, LANGUAGES, INDIGENOUS_LANGUAGES } from "@/lib/discover";
 import { Badge, Card, Field, INK, Logo, MUTED, PANEL, PAPER, RUST, Skeleton, Slug, StepIndicator, inputStyle } from "../../_components/kit";
@@ -712,9 +713,8 @@ export default function SubmissionWizardPage() {
               {submission.status.replace("_", " ")}
             </Badge>
           </div>
-          <p className="mt-4 text-sm" style={{ color: MUTED }}>
-            This was already submitted, so it can't be edited anymore.
-          </p>
+          <CreatorReleasePanel submission={submission} onPublished={load}/>
+          {submission.status !== "APPROVED" && <p className="mt-4 text-sm" style={{ color: MUTED }}>Your review status and feedback are available in your workspace.</p>}
           <Link href="/creators/dashboard" className="mt-6 inline-block font-mono text-xs uppercase underline">
             Back to dashboard
           </Link>
